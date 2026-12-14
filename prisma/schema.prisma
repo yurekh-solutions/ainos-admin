@@ -1,5 +1,9 @@
 generator client {
   provider = "prisma-client-js"
+  // Driver adapters let Prisma talk to Postgres through the host's own
+  // transport (Neon over port 443) instead of a direct 5432 socket, which
+  // locked-down hosts block. Preview in Prisma 6.0.
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -7,17 +11,41 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// GST LOOKUP CACHE — stores the normalized result of a successful GSTN
+// taxpayer lookup so a known GSTIN can auto-fill WITHOUT re-hitting the
+// portal. This is what keeps registration working during GSTN "Scheduled
+// Downtime" windows. Additive: a brand-new GSTIN simply misses and falls
+// back to the live captcha flow. Keyed by the uppercased 15-char GSTIN.
+model GstLookupCache {
+  id        String   @id @default(uuid())
+  gstNumber String   @unique @map("gst_number") // normalized (uppercased, trimmed)
+  payload   Json     // full normalized lookup result (names, address, status, …)
+  gstStatus String?  @map("gst_status")
+  source    String?  // e.g. 'gstn-portal'
+  fetchedAt DateTime @default(now()) @map("fetched_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([fetchedAt])
+  @@map("gst_lookup_cache")
+}
+
 model Company {
   id                 String              @id @default(uuid())
   name               String
   logoUrl            String?             @map("logo_url")
   gstNumber          String?             @map("gst_number")
+  gstStatus          String?             @map("gst_status")
   taxId              String?             @map("tax_id")
   address            String?
+  city               String?
+  pincode            String?
   email              String?
   phone              String?
   website            String?
   country            String?
+  state              String?
+  currency           String?             @default("INR")
+  gstinStateCode     String?             @map("gstin_state_code")
   companyType        String?             @map("company_type")
   uploadedDocs       Json?               @map("uploaded_docs")
   docsVerified       Boolean             @default(false) @map("docs_verified")
@@ -26,6 +54,14 @@ model Company {
   bankName           String?             @map("bank_name")
   bankAccountNumber  String?             @map("bank_account_number")
   bankIfscCode       String?             @map("bank_ifsc_code")
+  // The name the bank account is in. Printing it on the invoice footer is what
+  // makes a customer's transfer to our own account succeed first time.
+  accountHolder      String?             @map("account_holder")
+  // UPI id (VPA) of the business itself, e.g. businessname@okhdfcbank. This is what
+  // a collect-payment link points at, so money goes straight to the company's own
+  // UPI handle and no payment gateway or third party sits in between.
+  upiId              String?             @map("upi_id")
+  upiPayeeName       String?             @map("upi_payee_name")
   createdBy          String              @map("created_by")
   createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt          DateTime            @updatedAt @map("updated_at")
@@ -36,6 +72,7 @@ model Company {
   onboardingRejectionReason String?      @map("onboarding_rejection_reason")
   onboardingReviewedAt DateTime?         @map("onboarding_reviewed_at")
   onboardingReviewedBy String?           @map("onboarding_reviewed_by")
+  uploadToken        String?             @unique @map("upload_token")
   totalDocsUploaded  Int                 @default(0) @map("total_docs_uploaded")
   totalDocsApproved  Int                 @default(0) @map("total_docs_approved")
   
@@ -49,6 +86,21 @@ model Company {
   aiAssistant        Int                 @default(0) @map("ai_assistant_level")
   websiteGen         Int                 @default(0) @map("website_gen_level")
   
+  // VERTICAL WORKSPACES (empty = every vertical enabled for this company)
+  enabledVerticals   String[]            @default([]) @map("enabled_verticals")
+
+  // WORKSPACE A-LA-CARTE (locked-from-signup model):
+  //   false = legacy company — empty enabledVerticals means EVERYTHING open
+  //           (every pre-existing row keeps today's behaviour, grandfathered).
+  //   true  = self-serve signup — empty enabledVerticals means NOTHING open;
+  //           a WorkspaceSubscription adds its vertical key to open that workspace.
+  aLaCarteEnabled    Boolean             @default(false) @map("a_la_carte_enabled")
+
+  // UNIFIED ENTITLEMENT ENGINE (Phase 1) — per-tool capability grants:
+  //   { "<href>": { "level": 0|1|2|3, "until": "<ISO>" | null } }
+  // null / absent key = OPEN (nothing locked until a plan grants/locks it).
+  capabilityAccess   Json?               @map("capability_access")
+
   // SUBSCRIPTION STATUS
   subscriptionStatus String              @default("inactive") @map("subscription_status")
   subscriptionEndsAt DateTime?           @map("subscription_ends_at")
@@ -66,6 +118,7 @@ model Company {
   contacts           Contact[]
   creditBalance      CreditBalance?
   creditTransactions CreditTransaction[]
+  creditPurchases    CreditPurchase[]
   customers          Customer[]
   deals              Deal[]
   documents          Document[]
@@ -81,6 +134,9 @@ model Company {
   leaveRequests      LeaveRequest[]
   notifications      Notification[]
   payrollRuns        PayrollRun[]
+  payrollConfig      PayrollConfig?
+  payslips           Payslip[]
+  paymentLinks       PaymentLink[]
   products           Product[]
   projects           Project[]
   purchaseOrders     PurchaseOrder[]
@@ -93,6 +149,8 @@ model Company {
   timesheets         Timesheet[]
   toolRuns           ToolRun[]
   toolActivations    ToolActivation[]
+  toolSubscriptions  ToolSubscription[]
+  workspaceSubscriptions WorkspaceSubscription[]
   users              User[]
   vendors            Vendor[]
   warehouses         Warehouse[]
@@ -105,10 +163,46 @@ model Company {
   recurringInvoices  RecurringInvoice[]
   bankAccounts       BankAccount[]
   bankTransactions   BankTransaction[]
+  gstFilings         GstFiling[]
+  gstReconImports    GstReconImport[]
   onboardingAudits   OnboardingAudit[]
+  onlineStores       OnlineStore[]
+  ecomCategories     EcomCategory[]
+  ecomProducts       EcomProduct[]
+  shoppingCarts      ShoppingCart[]
+  ecomOrders         EcomOrder[]
+  productReviews     ProductReview[]
+  couponCodes        CouponCode[]
+  websites           Website[]
+  webPages           WebPage[]
+  webForms           WebForm[]
+  webMenus           WebMenu[]
+  posSessions        POSSession[]
+  posOrders          POSOrder[]
+  posCategories      POSCategory[]
+  posProducts        POSProduct[]
+  workCenters        WorkCenter[]
+  boms               BOM[]
+  manufacturingOrders ManufacturingOrder[]
+  workOrders         WorkOrder[]
+  qualityChecks      QualityCheck[]
+  scrapOrders        ScrapOrder[]
+  serviceJobs        ServiceJob[]
+  assets             Asset[]
+  maintenanceTasks   MaintenanceTask[]
+  vehicles           Vehicle[]
+  vehicleLogs        VehicleLog[]
+  repairOrders       RepairOrder[]
+  rentalOrders       RentalOrder[]
+  approvalRequests   ApprovalRequest[]
+  shifts             Shift[]
+  surveys            Survey[]
+  events             Event[]
+  auditLogs          AuditLog[]
 
   @@map("companies")
 }
+
 
 model User {
   id        String   @id @default(uuid())
@@ -119,6 +213,8 @@ model User {
   role      String   @default("user")
   isAdmin   Boolean  @default(false) @map("is_admin")
   companyId String?  @map("company_id")
+  // Per-member vertical workspace grants (empty = inherit all company verticals)
+  allowedVerticals String[] @default([]) @map("allowed_verticals")
   phone     String?
   address   String?
   country   String?
@@ -128,9 +224,31 @@ model User {
   password  String?
   resetToken String? @map("reset_token")
   resetTokenExpiry DateTime? @map("reset_token_expiry")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  phoneVerifiedAt DateTime? @map("phone_verified_at")
   company   Company? @relation(fields: [companyId], references: [id])
 
   @@map("users")
+}
+
+// ── OTP / verification ledger ──────────────────────────────────────────────
+// One row per code issued. Codes are stored hashed, never in plain text.
+// purpose: signup_email | signup_phone | reset_email | reset_request
+model VerificationCode {
+  id         String    @id @default(uuid())
+  channel    String    // email | phone
+  target     String    // normalised email address or E.164 phone number
+  purpose    String
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at")
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at")
+  ipAddress  String?   @map("ip_address")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([channel, target, purpose])
+  @@index([expiresAt])
+  @@map("verification_codes")
 }
 
 model Contact {
@@ -230,10 +348,23 @@ model Employee {
   status      String    @default("active")
   address     String?
   bankDetails Json?     @map("bank_details")
+
+  // PAYROLL IDENTITY - what a statutory payslip and a bank salary file need.
+  // All optional: an existing employee keeps working with nothing filled in.
+  employeeCode      String? @map("employee_code")
+  bankName          String? @map("bank_name")
+  bankAccountNumber String? @map("bank_account_number")
+  bankIfscCode      String? @map("bank_ifsc_code")
+  pfNumber          String? @map("pf_number")
+  esiNumber         String? @map("esi_number")
+  // Per-employee overrides of the company defaults, e.g. { "basic": 18000, "tds": 1200 }.
+  salaryStructure   Json?   @map("salary_structure")
+
   companyId   String?   @map("company_id")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   company     Company?  @relation(fields: [companyId], references: [id])
+  payslips    Payslip[]
 
   @@index([companyId])
   @@map("employees")
@@ -298,10 +429,23 @@ model Invoice {
   discountAmount    Float?    @map("discount_amount")
   discountType      String?   @map("discount_type")
   profitAmount      Float?    @map("profit_amount")
+  // GST compliance add-ons
+  utgstAmount       Float?    @map("utgst_amount")
+  currency          String?   @default("INR")
+  currencyRate      Float?    @map("currency_rate")
+  tdsAmount         Float?    @default(0) @map("tds_amount")
+  tdsSection        String?   @map("tds_section")
+  tcsAmount         Float?    @default(0) @map("tcs_amount")
+  tcsSection        String?   @map("tcs_section")
+  isExport          Boolean?  @map("is_export")
+  isSez             Boolean?  @map("is_sez")
+  hsnSummary        Json?     @map("hsn_summary")
   // E-Invoice fields
   einvoiceIrn       String?   @map("einvoice_irn")
   einvoiceQr        String?   @map("einvoice_qr")
   einvoiceAck       String?   @map("einvoice_ack")
+  einvoiceStatus    String?   @map("einvoice_status") // pending | registered | failed | cancelled
+  einvoiceAt        DateTime? @map("einvoice_at")
   // E-Way Bill fields
   ewayBillNo        String?   @map("eway_bill_no")
   ewayBillDate      DateTime? @map("eway_bill_date")
@@ -315,11 +459,52 @@ model Invoice {
   placeOfSupply     String?   @map("place_of_supply")
   customerState     String?   @map("customer_state")
   customerPan       String?   @map("customer_pan")
+  // Digital Signature fields
+  signatureImage    String?   @map("signature_image") // base64 or URL
+  signatureType     String?   @map("signature_type") // upload | draw | none
+  signatureDate     DateTime? @map("signature_date")
+  // Custom dynamic fields from template
+  customFields      Json?     @map("custom_fields") // {poNumber: "PO-123", validityDate: "2026-12-31", ...}
+  paymentLinks      PaymentLink[]
   company           Company?  @relation(fields: [companyId], references: [id])
 
   @@index([companyId])
   @@index([createdBy])
   @@map("invoices")
+}
+
+// COLLECT PAYMENT - a shareable link a customer opens without an account.
+// It is not a gateway: the payer sends the money to the business's own UPI id,
+// the link stores the reference the payer typed, and confirming that the money
+// actually landed in the bank is what updates the invoice. That keeps the flow
+// zero-config and free of any per-transaction fee, while the invoice still only
+// moves to paid once a human has checked the bank.
+model PaymentLink {
+  id          String    @id @default(uuid())
+  token       String    @unique // random url-safe secret; the only thing a payer needs
+  invoiceId   String    @map("invoice_id")
+  companyId   String    @map("company_id")
+  amount      Float // rupees due, frozen when the link was made
+  currency    String    @default("INR")
+  label       String? // "Full payment" | "Advance" | "Balance payment"
+  status      String    @default("active") // active | claimed | paid | revoked | expired
+  payerName   String?   @map("payer_name")
+  payerUpiId  String?   @map("payer_upi_id")
+  payerRef    String?   @map("payer_ref") // UPI reference the payer entered after sending
+  claimedAt   DateTime? @map("claimed_at")
+  paidAt      DateTime? @map("paid_at")
+  expiresAt   DateTime? @map("expires_at")
+  views       Int       @default(0)
+  notes       String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  company     Company?  @relation(fields: [companyId], references: [id])
+  invoice     Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([invoiceId])
+  @@index([status])
+  @@map("payment_links")
 }
 
 model Quote {
@@ -427,20 +612,30 @@ model Project {
 }
 
 model Expense {
-  id          String   @id @default(uuid())
-  category    String
-  description String?
-  amount      Float
-  date        DateTime
-  receipt     String?
-  status      String   @default("pending")
-  approvedBy  String?  @map("approved_by")
-  companyId   String?  @map("company_id")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  company     Company? @relation(fields: [companyId], references: [id])
+  id              String    @id @default(uuid())
+  title           String?
+  category        String
+  description     String?
+  vendor          String?
+  amount          Float
+  taxAmount       Float     @default(0) @map("tax_amount")
+  paymentMethod   String    @default("cash") @map("payment_method") // cash | upi | card | bank | cheque | credit
+  date            DateTime
+  receipt         String?
+  status          String    @default("pending") // pending | approved | rejected | reimbursed
+  submittedBy     String?   @map("submitted_by")
+  approvedBy      String?   @map("approved_by")
+  approvedAt      DateTime? @map("approved_at")
+  rejectionReason String?   @map("rejection_reason")
+  reimbursedAt    DateTime? @map("reimbursed_at")
+  companyId       String?   @map("company_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  company         Company?  @relation(fields: [companyId], references: [id])
 
   @@index([companyId])
+  @@index([companyId, date])
+  @@index([companyId, status])
   @@map("expenses")
 }
 
@@ -514,6 +709,9 @@ model BlogPost {
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
   category      String?
+  // Set on translated copies so a Hindi/Marathi/Spanish version of a post is
+  // distinguishable from a duplicate. Null means the post is in the source language.
+  language      String?
   featuredImage String?        @map("featured_image")
   scheduledAt   DateTime?      @map("scheduled_at")
   // Analytics fields (added so blog-analytics + conversion-tracking routes compile)
@@ -611,6 +809,8 @@ model Document {
   size            Int?
   category        String?
   tags            Json?
+  notes           String?
+  expiryDate      DateTime? @map("expiry_date")
   uploadedBy      String?   @map("uploaded_by")
   companyId       String?   @map("company_id")
   createdAt       DateTime  @default(now()) @map("created_at")
@@ -633,6 +833,7 @@ model Document {
 
   @@index([companyId])
   @@index([verificationStatus])
+  @@index([expiryDate])
   @@map("documents")
 }
 
@@ -722,16 +923,144 @@ model PayrollRun {
   period      String
   startDate   DateTime @map("start_date")
   endDate     DateTime @map("end_date")
+  // totalAmount stays what it always was - the amount the company pays out -
+  // so every existing screen and report keeps reading the same number.
   totalAmount Float    @map("total_amount")
+  // Breakdown added for payslips. Zero on legacy rows, which is honest: an old
+  // run only ever stored one number.
+  totalEarnings   Float @default(0) @map("total_earnings")
+  totalDeductions Float @default(0) @map("total_deductions")
+  totalNet        Float @default(0) @map("total_net")
+  employeeCount   Int   @default(0) @map("employee_count")
+  notes           String?
   status      String   @default("draft")
   processedBy String?  @map("processed_by")
   companyId   String?  @map("company_id")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   company     Company? @relation(fields: [companyId], references: [id])
+  payslips    Payslip[]
 
   @@index([companyId])
   @@map("payroll_runs")
+}
+
+// One payslip per employee per run. Every component is stored, not just the
+// net figure, because a payslip is a statutory document: it has to show what
+// was paid, what was deducted and where it went, and it must not change after
+// it has been issued. Amounts are monthly rupees rounded to paise.
+model Payslip {
+  id           String   @id @default(uuid())
+  payrollRunId String   @map("payroll_run_id")
+  employeeId   String   @map("employee_id")
+  companyId    String?  @map("company_id")
+  period       String
+  startDate    DateTime @map("start_date")
+  endDate      DateTime @map("end_date")
+
+  // Snapshot of the employee, so a payslip still reads correctly after the
+  // employee leaves or their salary changes.
+  employeeName  String  @map("employee_name")
+  designatory   String?
+  department    String?
+  employeeCode  String? @map("employee_code")
+  uanNumber     String? @map("uan_number")
+  esiNumber     String? @map("esi_number")
+  bankAccountNumber String? @map("bank_account_number")
+  bankIfscCode      String? @map("bank_ifsc_code")
+  bankName          String? @map("bank_name")
+  joinedAt      DateTime? @map("joined_at")
+
+  // EARNINGS
+  basic            Float @default(0)
+  hra              Float @default(0)
+  specialAllowance Float @default(0) @map("special_allowance")
+  conveyance       Float @default(0)
+  overtime         Float @default(0)
+  bonus            Float @default(0)
+  arrears          Float @default(0)
+  otherEarnings    Float @default(0) @map("other_earnings")
+  grossEarnings    Float @default(0) @map("gross_earnings")
+
+  // DEDUCTIONS
+  pfEmployee      Float @default(0) @map("pf_employee")
+  esiEmployee     Float @default(0) @map("esi_employee")
+  professionalTax Float @default(0) @map("professional_tax")
+  incomeTax       Float @default(0) @map("income_tax")
+  loanDeduction   Float @default(0) @map("loan_deduction")
+  advanceDeduction Float @default(0) @map("advance_deduction")
+  lossOfPay       Float @default(0) @map("loss_of_pay")
+  otherDeductions Float @default(0) @map("other_deductions")
+  totalDeductions Float @default(0) @map("total_deductions")
+
+  netPay          Float @default(0) @map("net_pay")
+
+  // EMPLOYER CONTRIBUTIONS - not deducted from the employee, printed for the
+  // statutory record and used when payroll is posted to the ledger.
+  pfEmployer      Float @default(0) @map("pf_employer")
+  esiEmployer     Float @default(0) @map("esi_employer")
+  employerTotal   Float @default(0) @map("employer_total")
+
+  totalWorkingDays Float @default(26) @map("total_working_days")
+  daysPresent      Float @default(26) @map("days_present")
+
+  status   String  @default("pending") // pending | paid
+  paidAt   DateTime? @map("paid_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  payrollRun PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  company    Company?   @relation(fields: [companyId], references: [id])
+
+  @@unique([payrollRunId, employeeId])
+  @@index([companyId])
+  @@index([employeeId])
+  @@index([payrollRunId])
+  @@map("payslips")
+}
+
+// Company payroll settings. Nothing here is required: the defaults are the
+// national statutory numbers, so a new company gets correct payslips on the
+// first run and only changes a value when its own PF/ESI registration says so.
+model PayrollConfig {
+  id        String  @id @default(uuid())
+  companyId String  @unique @map("company_id")
+
+  // How a monthly gross is split. 50% basic / 40% of basic as HRA is the
+  // common structure; the remainder becomes a special allowance so the parts
+  // always add back up to the gross salary.
+  basicPercentage  Float @default(50) @map("basic_percentage")
+  hraPercentage    Float @default(40) @map("hra_percentage")
+
+  // EPF: 12% of basic, employee and employer, on wages up to the ceiling.
+  pfEnabled            Boolean @default(true) @map("pf_enabled")
+  pfEmployeePercentage Float   @default(12) @map("pf_employee_percentage")
+  pfEmployerPercentage Float   @default(12) @map("pf_employer_percentage")
+  pfWageCeiling        Float   @default(15000) @map("pf_wage_ceiling")
+
+  // ESIC: employee 0.75%, employer 3.25%, only while gross is at or below 21,000.
+  esiEnabled             Boolean @default(true) @map("esi_enabled")
+  esiEmployeePercentage  Float   @default(0.75) @map("esi_employee_percentage")
+  esiEmployerPercentage  Float   @default(3.25) @map("esi_employer_percentage")
+  esiWageCeiling         Float   @default(21000) @map("esi_wage_ceiling")
+
+  // Professional tax is a state subject, so it stays 0 until the company
+  // enters its own slab - a wrong default would print a wrong payslip.
+  professionalTax Float @default(0) @map("professional_tax")
+
+  workingDaysPerMonth Int @default(26) @map("working_days_per_month")
+
+  pfNumber  String? @map("pf_number")
+  esiNumber String? @map("esi_number")
+  companyCode String? @map("company_code")
+  payslipFooterNote String? @map("payslip_footer_note")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("payroll_configs")
 }
 
 model LeaveRequest {
@@ -948,6 +1277,97 @@ model CreditTransaction {
   @@map("credit_transactions")
 }
 
+// A credit top-up attempt. The razorpay order id is written before the customer
+// pays, so the webhook can settle by order (never by amount) and a replayed
+// delivery finds status=paid and grants nothing twice.
+model CreditPurchase {
+  id          String    @id @default(uuid())
+  orderId     String    @unique @map("order_id")
+  paymentId   String?   @unique @map("payment_id")
+  companyId   String    @map("company_id")
+  credits     Int
+  amountMinor Int       @map("amount_minor")
+  currency    String    @default("INR")
+  displayUsd  Float     @map("display_usd")
+  status      String    @default("created")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  paidAt      DateTime? @map("paid_at")
+  company     Company   @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([status])
+  @@map("credit_purchases")
+}
+
+// ══════════════════════════════════════════
+// PER-TOOL SUBSCRIPTIONS (Phase 4 — Zoho-style à la carte billing)
+// One row per individually-billed capability (key = the tool's NAV href, which
+// is exactly what the Phase 1 entitlement engine reads). status drives
+// Company.capabilityAccess via syncCompanyCapabilityAccess(); the engine treats
+// an absent key as OPEN, so existing customers are never affected.
+// ═══════════════════════════════════════════
+model ToolSubscription {
+  id                String    @id @default(uuid())
+  companyId         String    @map("company_id")
+  capabilityKey     String    @map("capability_key")   // NAV href, e.g. "/invoices"
+  label             String
+  edition           Int       @default(2)             // 1 basic, 2 standard, 3 premium
+  billingCycle      String    @default("monthly") @map("billing_cycle") // monthly | annual
+  priceMinor        Int       @map("price_minor")     // charged, paise
+  currency          String    @default("INR")
+  seats             Int?                              // reserved for per-seat parity; null = per-company flat
+  status            String    @default("pending")     // pending | active | cancelled | expired
+  orderId           String?   @map("order_id")        // Razorpay order; several rows may share one (consolidated invoice)
+  paymentId         String?   @map("payment_id")
+  currentPeriodEnd  DateTime? @map("current_period_end")
+  startedAt         DateTime? @map("started_at")
+  cancelledAt       DateTime? @map("cancelled_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, capabilityKey])
+  @@index([companyId])
+  @@index([status])
+  @@index([orderId])
+  @@map("tool_subscriptions")
+}
+
+// ══════════════════════════════════════════
+// WORKSPACE SUBSCRIPTIONS (à la carte unlock at VERTICAL granularity).
+// One row per purchasable workspace (key = the vertical key the entitlement
+// engine gates on, e.g. "crm"). status drives Company.enabledVerticals: an
+// active row unions its vertical in (open); expiry drops it out (re-lock).
+// Only meaningful for aLaCarteEnabled companies — legacy rows stay open.
+// ═══════════════════════════════════════════
+model WorkspaceSubscription {
+  id                String    @id @default(uuid())
+  companyId         String    @map("company_id")
+  verticalKey       String    @map("vertical_key")   // e.g. "crm", "finance"
+  label             String
+  billingCycle      String    @default("monthly") @map("billing_cycle") // monthly | annual
+  priceMinor        Int       @map("price_minor")     // charged, paise
+  currency          String    @default("INR")
+  seats             Int       @default(1)
+  status            String    @default("pending")     // pending | active | cancelled | expired
+  orderId           String?   @map("order_id")        // Razorpay order; several rows may share one
+  paymentId         String?   @map("payment_id")
+  currentPeriodEnd  DateTime? @map("current_period_end")
+  startedAt         DateTime? @map("started_at")
+  cancelledAt       DateTime? @map("cancelled_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, verticalKey])
+  @@index([companyId])
+  @@index([status])
+  @@index([orderId])
+  @@map("workspace_subscriptions")
+}
+
 model ConnectedWebsite {
   id                   String             @id @default(uuid())
   url                  String
@@ -969,6 +1389,14 @@ model ConnectedWebsite {
   isActive             Boolean            @default(true) @map("is_active")
   widgetIntegrated     Boolean            @default(false) @map("widget_integrated")
   widgetIntegratedAt   DateTime?          @map("widget_integrated_at")
+  // Connection health: every widget load pings back (widgetLastSeenAt) and a
+  // server-side check fetches the site looking for the embed code.
+  // connectionStatus: pending (never seen) | connected | disconnected
+  connectionStatus     String             @default("pending") @map("connection_status")
+  widgetLastSeenAt     DateTime?          @map("widget_last_seen_at")
+  widgetLastSeenUrl    String?            @map("widget_last_seen_url")
+  lastCheckedAt        DateTime?          @map("last_checked_at")
+  lastCheckResult      String?            @map("last_check_result")
   companyId            String?            @map("company_id")
   createdAt            DateTime           @default(now()) @map("created_at")
   updatedAt            DateTime           @updatedAt @map("updated_at")
@@ -1033,6 +1461,7 @@ model BlogSchedule {
   createdAt          DateTime          @default(now()) @map("created_at")
   updatedAt          DateTime          @updatedAt @map("updated_at")
   previewImage       String?           @map("preview_image")
+  retryCount         Int               @default(0) @map("retry_count")
   blogPost           BlogPost?         @relation(fields: [blogPostId], references: [id])
   company            Company?          @relation(fields: [companyId], references: [id])
   connectedWebsite   ConnectedWebsite? @relation(fields: [connectedWebsiteId], references: [id])
@@ -1105,6 +1534,17 @@ model InvoiceTemplate {
   // Accent
   accentWidth     String   @default("thin") @map("accent_width")
   borderRadius    String   @default("medium") @map("border_radius")
+  // Custom Table Columns (JSON array of column definitions)
+  tableColumns    Json?    @map("table_columns") // [{"label":"Sr.No","key":"serial","width":"60px"},...]
+  // Dynamic Form Fields (JSON array of field definitions for invoice creation form)
+  formFields      Json?    @map("form_fields") // [{"label":"PO Number","key":"poNumber","type":"text","required":false},...]
+  // Professional Invoice Features
+  headerLayout    String   @default("stacked") @map("header_layout") // stacked | side-by-side
+  showDocInfoTable Boolean @default(false) @map("show_doc_info_table") // Page No, P.O. No, etc.
+  paymentTermsLayout String @default("text") @map("payment_terms_layout") // text | table
+  termsNumbering  String   @default("numbered") @map("terms_numbering") // numbered | bullets | plain
+  showValidityDate Boolean @default(false) @map("show_validity_date")
+  signatureStyle  String   @default("simple") @map("signature_style") // simple | detailed
   // Tenant
   companyId       String?  @map("company_id")
   createdAt       DateTime @default(now()) @map("created_at")
@@ -1138,7 +1578,7 @@ model ToolActivation {
 
 model Account {
   id          String    @id @default(uuid())
-  code        String    @unique
+  code        String
   name        String
   type        String    // asset, liability, equity, income, expense
   parentId    String?   @map("parent_id")
@@ -1153,6 +1593,7 @@ model Account {
   children    Account[] @relation("AccountHierarchy")
   entries     LedgerEntry[]
 
+  @@unique([companyId, code])
   @@index([companyId])
   @@index([type])
   @@map("accounts")
@@ -1313,6 +1754,41 @@ model BankTransaction {
 }
 
 // ═══════════════════════════════════════════
+// GST FILING TRACKER + 2B RECONCILIATION
+// ═══════════════════════════════════════════
+
+model GstFiling {
+  id        String    @id @default(uuid())
+  companyId String    @map("company_id")
+  period    String    // e.g. "2026-04" or "Q1-FY26"
+  type      String    // GSTR1 | GSTR3B
+  status    String    @default("pending") // pending | filed
+  filedAt   DateTime? @map("filed_at")
+  payload   Json?     // exported GSTN json snapshot for the period
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  company   Company   @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, period, type])
+  @@index([companyId])
+  @@map("gst_filings")
+}
+
+model GstReconImport {
+  id          String   @id @default(uuid())
+  companyId   String   @map("company_id")
+  periodStart DateTime @map("period_start")
+  periodEnd   DateTime @map("period_end")
+  rawJson     Json     @map("raw_json") // GSTR-2B portal file as downloaded
+  resultJson  Json?    @map("result_json") // cached reconciliation result
+  createdAt   DateTime @default(now()) @map("created_at")
+  company     Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("gst_recon_imports")
+}
+
+// ═══════════════════════════════════════════
 // ONBOARDING AUDIT LOG
 // ═══════════════════════════════════════════
 
@@ -1331,4 +1807,840 @@ model OnboardingAudit {
   @@index([action])
   @@index([createdAt])
   @@map("onboarding_audits")
+}
+
+// ═══════════════════════════════════════════
+// PHASE 1: ECOMMERCE MODULE
+// ═══════════════════════════════════════════
+
+model OnlineStore {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  domain      String?  @unique
+  status      String   @default("active") // active, draft, suspended
+  currency    String   @default("INR")
+  logoUrl     String?  @map("logo_url")
+  theme       String   @default("default")
+  settings    Json?
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+  products    EcomProduct[]
+  orders      EcomOrder[]
+  categories  EcomCategory[]
+
+  @@index([companyId])
+  @@map("online_stores")
+}
+
+model EcomCategory {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  parentId    String?  @map("parent_id")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  storeId     String?  @map("store_id")
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+  store       OnlineStore? @relation(fields: [storeId], references: [id])
+  parent      EcomCategory? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    EcomCategory[] @relation("CategoryHierarchy")
+  products    EcomProduct[]
+
+  @@index([companyId])
+  @@index([storeId])
+  @@map("ecom_categories")
+}
+
+model EcomProduct {
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique
+  description   String?
+  shortDesc     String?  @map("short_desc")
+  sku           String?  @unique
+  barcode       String?  @unique
+  price         Float
+  comparePrice  Float?   @map("compare_price")
+  costPrice     Float?   @map("cost_price")
+  stock         Int      @default(0)
+  trackStock    Boolean  @default(true) @map("track_stock")
+  status        String   @default("active") // active, draft, archived
+  isFeatured    Boolean  @default(false) @map("is_featured")
+  weight        Float?
+  dimensions    Json?
+  images        Json?    // [{url, alt, order}]
+  variants      Json?    // [{size, color, price, stock, sku}]
+  tags          Json?
+  seoTitle      String?  @map("seo_title")
+  seoDesc       String?  @map("seo_desc")
+  categoryId    String?  @map("category_id")
+  storeId       String?  @map("store_id")
+  companyId     String?  @map("company_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  store         OnlineStore? @relation(fields: [storeId], references: [id])
+  category      EcomCategory? @relation(fields: [categoryId], references: [id])
+  company       Company? @relation(fields: [companyId], references: [id])
+  reviews       ProductReview[]
+  cartItems     ShoppingCart[]
+
+  @@index([companyId])
+  @@index([storeId])
+  @@index([categoryId])
+  @@map("ecom_products")
+}
+
+model ShoppingCart {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  quantity  Int      @default(1)
+  variant   Json?    // selected variant
+  sessionId String?  @map("session_id") // for guest carts
+  userId    String?  @map("user_id")
+  companyId String?  @map("company_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  product   EcomProduct @relation(fields: [productId], references: [id])
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@index([sessionId])
+  @@index([userId])
+  @@index([companyId])
+  @@map("shopping_carts")
+}
+
+model EcomOrder {
+  id              String    @id @default(uuid())
+  orderNumber     String    @unique @map("order_number")
+  customerName    String    @map("customer_name")
+  customerEmail   String?   @map("customer_email")
+  customerPhone   String?   @map("customer_phone")
+  shippingAddress Json?     @map("shipping_address")
+  billingAddress  Json?     @map("billing_address")
+  items           Json?
+  subtotal        Float?
+  tax             Float?
+  shippingCost    Float?    @map("shipping_cost")
+  discount        Float?    @default(0)
+  total           Float?
+  status          String    @default("pending") // pending, confirmed, processing, shipped, delivered, cancelled, refunded
+  paymentStatus   String    @default("pending") @map("payment_status") // pending, paid, failed, refunded
+  paymentMethod   String?   @map("payment_method")
+  paymentId       String?   @map("payment_id")
+  shippingMethod  String?   @map("shipping_method")
+  trackingNumber  String?   @map("tracking_number")
+  notes           String?
+  couponCode      String?   @map("coupon_code")
+  storeId         String?   @map("store_id")
+  companyId       String?   @map("company_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  store           OnlineStore? @relation(fields: [storeId], references: [id])
+  company         Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([storeId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("ecom_orders")
+}
+
+model ProductReview {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  rating    Int      // 1-5
+  title     String?
+  comment   String?
+  authorName String? @map("author_name")
+  authorEmail String? @map("author_email")
+  isApproved Boolean @default(false) @map("is_approved")
+  companyId String?  @map("company_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  product   EcomProduct @relation(fields: [productId], references: [id])
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@index([productId])
+  @@index([companyId])
+  @@map("product_reviews")
+}
+
+model CouponCode {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  type        String    @default("percentage") // percentage, fixed
+  value       Float
+  minOrder    Float?    @map("min_order")
+  maxDiscount Float?    @map("max_discount")
+  usageLimit  Int?      @map("usage_limit")
+  usedCount   Int       @default(0) @map("used_count")
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  isActive    Boolean   @default(true) @map("is_active")
+  applicableProducts Json? @map("applicable_products") // null = all
+  companyId   String?   @map("company_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([code])
+  @@map("coupon_codes")
+}
+
+// ═══════════════════════════════════════════
+// PHASE 1: WEBSITE BUILDER MODULE
+// ═══════════════════════════════════════════
+
+model Website {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  domain      String?  @unique
+  subdomain   String?  @unique // ainos-site-xxx.ainos.io
+  status      String   @default("draft") // draft, published, suspended
+  template    String?  @default("default")
+  config      Json?    // theme colors, fonts, layout settings
+  logoUrl     String?  @map("logo_url")
+  faviconUrl  String?  @map("favicon_url")
+  seoTitle    String?  @map("seo_title")
+  seoDesc     String?  @map("seo_desc")
+  analyticsId String?  @map("analytics_id") // Google Analytics
+  customCode  String?  @map("custom_code") // head/body custom code
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+  pages       WebPage[]
+  forms       WebForm[]
+  menus       WebMenu[]
+
+  @@index([companyId])
+  @@map("websites")
+}
+
+model WebPage {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String
+  content     Json?    // array of blocks/components
+  status      String   @default("draft") // draft, published
+  isHome      Boolean  @default(false) @map("is_home")
+  seoTitle    String?  @map("seo_title")
+  seoDesc     String?  @map("seo_desc")
+  ogImage     String?  @map("og_image")
+  websiteId   String?  @map("website_id")
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  website     Website? @relation(fields: [websiteId], references: [id])
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@unique([websiteId, slug])
+  @@index([companyId])
+  @@map("web_pages")
+}
+
+model WebForm {
+  id          String   @id @default(uuid())
+  name        String
+  fields      Json?    // [{label, type, required, options}]
+  submissions Json?    // stored form submissions
+  websiteId   String?  @map("website_id")
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  website     Website? @relation(fields: [websiteId], references: [id])
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("web_forms")
+}
+
+model WebMenu {
+  id        String   @id @default(uuid())
+  name      String
+  items     Json?    // [{label, url, order, children}]
+  websiteId String?  @map("website_id")
+  companyId String?  @map("company_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  website   Website? @relation(fields: [websiteId], references: [id])
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("web_menus")
+}
+
+// ═══════════════════════════════════════════
+// PHASE 1: POINT OF SALE (POS) MODULE
+// ═══════════════════════════════════════════
+
+model POSSession {
+  id           String    @id @default(uuid())
+  name         String
+  status       String    @default("closed") // open, closed
+  openedAt     DateTime? @map("opened_at")
+  closedAt     DateTime? @map("closed_at")
+  openedBy     String?   @map("opened_by")
+  closedBy     String?   @map("closed_by")
+  openingCash  Float     @default(0) @map("opening_cash")
+  closingCash  Float?    @map("closing_cash")
+  totalSales   Float     @default(0) @map("total_sales")
+  totalOrders  Int       @default(0) @map("total_orders")
+  notes        String?
+  companyId    String?   @map("company_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  orders       POSOrder[]
+  company      Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([status])
+  @@map("pos_sessions")
+}
+
+model POSOrder {
+  id           String    @id @default(uuid())
+  orderNumber  String    @unique @map("order_number")
+  items        Json?
+  subtotal     Float?
+  tax          Float?
+  discount     Float?    @default(0)
+  total        Float?
+  status       String    @default("completed") // completed, voided, refunded
+  paymentMethod String   @default("cash") @map("payment_method") // cash, card, upi
+  amountPaid   Float?    @map("amount_paid")
+  changeAmount Float?    @map("change_amount")
+  customerName String?   @map("customer_name")
+  notes        String?
+  sessionId    String?   @map("session_id")
+  companyId    String?   @map("company_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  session      POSSession? @relation(fields: [sessionId], references: [id])
+  company      Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([sessionId])
+  @@index([createdAt])
+  @@map("pos_orders")
+}
+
+model POSCategory {
+  id        String   @id @default(uuid())
+  name      String
+  color     String?  // hex color for POS UI
+  sortOrder Int      @default(0) @map("sort_order")
+  companyId String?  @map("company_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  products  POSProduct[]
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("pos_categories")
+}
+
+model POSProduct {
+  id          String   @id @default(uuid())
+  name        String
+  sku         String?
+  barcode     String?  @unique
+  price       Float
+  categoryId  String?  @map("category_id")
+  imageUrl    String?  @map("image_url")
+  isInStock   Boolean  @default(true) @map("is_in_stock")
+  quickKey    String?  @map("quick_key") // shortcut key on POS screen
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  category    POSCategory? @relation(fields: [categoryId], references: [id])
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([categoryId])
+  @@map("pos_products")
+}
+
+// ═══════════════════════════════════════════
+// PHASE 1: MANUFACTURING (MRP) MODULE
+// ═══════════════════════════════════════════
+
+model WorkCenter {
+  id          String   @id @default(uuid())
+  name        String
+  code        String?  @unique
+  description String?
+  capacity    Int?     // units per hour
+  costPerHour Float?   @map("cost_per_hour")
+  status      String   @default("active") // active, maintenance, inactive
+  location    String?
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  workOrders  WorkOrder[]
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("work_centers")
+}
+
+model BOM {
+  id          String   @id @default(uuid())
+  name        String
+  code        String?  @unique
+  product     String   // finished product name
+  productId   String?  @map("product_id") // link to Product model
+  quantity    Float    @default(1) // output quantity
+  components  Json?    // [{productId, name, quantity, unit}]
+  version     Int      @default(1)
+  status      String   @default("active") // active, draft, archived
+  notes       String?
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  orders      ManufacturingOrder[]
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("boms")
+}
+
+model ManufacturingOrder {
+  id            String    @id @default(uuid())
+  moNumber      String    @unique @map("mo_number")
+  bomId         String?   @map("bom_id")
+  product       String
+  quantity      Float
+  plannedDate   DateTime? @map("planned_date")
+  startDate     DateTime? @map("start_date")
+  endDate       DateTime? @map("end_date")
+  status        String    @default("draft") // draft, confirmed, in_progress, done, cancelled
+  priority      String    @default("medium")
+  components    Json?     // consumed materials
+  producedQty   Float     @default(0) @map("produced_qty")
+  scrappedQty   Float     @default(0) @map("scrapped_qty")
+  notes         String?
+  companyId     String?   @map("company_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  bom           BOM?      @relation(fields: [bomId], references: [id])
+  workOrders    WorkOrder[]
+  company       Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([status])
+  @@map("manufacturing_orders")
+}
+
+model WorkOrder {
+  id            String    @id @default(uuid())
+  moId          String?   @map("mo_id")
+  name          String
+  workCenterId  String?   @map("work_center_id")
+  plannedHours  Float?    @map("planned_hours")
+  actualHours   Float?    @map("actual_hours")
+  status        String    @default("pending") // pending, in_progress, done, cancelled
+  assignedTo    String?   @map("assigned_to")
+  startDate     DateTime? @map("start_date")
+  endDate       DateTime? @map("end_date")
+  notes         String?
+  companyId     String?   @map("company_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  mo            ManufacturingOrder? @relation(fields: [moId], references: [id])
+  workCenter    WorkCenter? @relation(fields: [workCenterId], references: [id])
+  company       Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([moId])
+  @@map("work_orders")
+}
+
+model QualityCheck {
+  id          String    @id @default(uuid())
+  title       String
+  type        String    @default("inspection") // inspection, test, audit
+  moId        String?   @map("mo_id")
+  productId   String?   @map("product_id")
+  checklist   Json?     // [{item, pass, notes}]
+  status      String    @default("pending") // pending, passed, failed
+  inspector   String?   @map("inspector")
+  inspectedAt DateTime? @map("inspected_at")
+  notes       String?
+  companyId   String?   @map("company_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([moId])
+  @@map("quality_checks")
+}
+
+model ScrapOrder {
+  id          String   @id @default(uuid())
+  moId        String?  @map("mo_id")
+  product     String
+  quantity    Float
+  reason      String?
+  cost        Float?   // loss value
+  disposedAt  DateTime? @map("disposed_at")
+  companyId   String?  @map("company_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("scrap_orders")
+}
+
+// ── Field service ────────────────────────
+// One row per on-site job. status: scheduled | in_progress | completed | cancelled
+model ServiceJob {
+  id             String    @id @default(uuid())
+  jobNumber      String?   @map("job_number")
+  title          String
+  customerName   String?   @map("customer_name")
+  contactPhone   String?   @map("contact_phone")
+  address        String?
+  technician     String?
+  priority       String    @default("normal") // low | normal | high | urgent
+  status         String    @default("scheduled")
+  scheduledFor   DateTime? @map("scheduled_for")
+  completedAt    DateTime? @map("completed_at")
+  estimatedHours Float?    @map("estimated_hours")
+  labourCost     Float     @default(0) @map("labour_cost")
+  partsCost      Float     @default(0) @map("parts_cost")
+  description    String?
+  notes          String?
+  companyId      String?   @map("company_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  company        Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([companyId, scheduledFor])
+  @@map("service_jobs")
+}
+
+// ── Maintenance ──────────────────────────
+// Assets are the things that need upkeep; tasks are the scheduled services.
+model Asset {
+  id            String            @id @default(uuid())
+  name          String
+  code          String?
+  category      String? // equipment | hvac | electrical | it | other
+  location      String?
+  serialNumber  String?           @map("serial_number")
+  assignedTo    String?           @map("assigned_to")
+  purchasedAt   DateTime?         @map("purchased_at")
+  warrantyUntil DateTime?         @map("warranty_until")
+  status        String            @default("active") // active | under_maintenance | retired
+  notes         String?
+  companyId     String?           @map("company_id")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  company       Company?          @relation(fields: [companyId], references: [id])
+  tasks         MaintenanceTask[]
+
+  @@index([companyId])
+  @@map("assets")
+}
+
+model MaintenanceTask {
+  id          String    @id @default(uuid())
+  assetId     String    @map("asset_id")
+  title       String
+  type        String    @default("preventive") // preventive | corrective | inspection
+  status      String    @default("planned") // planned | in_progress | done | skipped
+  dueAt       DateTime? @map("due_at")
+  completedAt DateTime? @map("completed_at")
+  technician  String?
+  cost        Float     @default(0)
+  notes       String?
+  companyId   String?   @map("company_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  asset       Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  company     Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([assetId])
+  @@index([companyId, status])
+  @@map("maintenance_tasks")
+}
+
+// ── Fleet ────────────────────────────────
+model Vehicle {
+  id             String       @id @default(uuid())
+  name           String
+  registration   String?
+  type           String       @default("car") // car | van | truck | bike
+  driver         String?
+  odometer       Float?
+  insuranceUntil DateTime?    @map("insurance_until")
+  fitnessUntil   DateTime?    @map("fitness_until")
+  status         String       @default("active") // active | in_service | retired
+  notes          String?
+  companyId      String?      @map("company_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  company        Company?     @relation(fields: [companyId], references: [id])
+  logs           VehicleLog[]
+
+  @@index([companyId])
+  @@map("vehicles")
+}
+
+model VehicleLog {
+  id        String   @id @default(uuid())
+  vehicleId String   @map("vehicle_id")
+  type      String   @default("fuel") // fuel | service | repair | insurance | other
+  date      DateTime
+  litres    Float?
+  cost      Float    @default(0)
+  odometer  Float?
+  vendor    String?
+  notes     String?
+  companyId String?  @map("company_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([vehicleId])
+  @@map("vehicle_logs")
+}
+
+model RepairOrder {
+  id            String    @id @default(uuid())
+  orderNumber   String    @unique @map("order_number")
+  customerId    String?   @map("customer_id")
+  customerName  String    @map("customer_name")
+  customerPhone String?   @map("customer_phone")
+  customerEmail String?   @map("customer_email")
+  deviceName    String    @map("device_name")
+  serialNumber  String?   @map("serial_number")
+  underWarranty Boolean   @default(false) @map("under_warranty")
+  issue         String?
+  diagnosis     String?
+  resolution    String?
+  status        String    @default("received") // received | diagnosed | in_progress | awaiting_parts | ready | delivered | cancelled
+  priority      String    @default("normal") // low | normal | high | urgent
+  technician    String?
+  laborCost     Float     @default(0) @map("labor_cost")
+  partsCost     Float     @default(0) @map("parts_cost")
+  totalCost     Float     @default(0) @map("total_cost")
+  receivedAt    DateTime  @default(now()) @map("received_at")
+  promisedAt    DateTime? @map("promised_at")
+  completedAt   DateTime? @map("completed_at")
+  deliveredAt   DateTime? @map("delivered_at")
+  notes         String?
+  companyId     String?   @map("company_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  lines         RepairLine[]
+  company       Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([status])
+  @@map("repair_orders")
+}
+
+model RepairLine {
+  id          String      @id @default(uuid())
+  repairId    String      @map("repair_id")
+  kind        String      @default("part") // part | labor | service
+  description String
+  quantity    Float       @default(1)
+  unitPrice   Float       @default(0) @map("unit_price")
+  amount      Float       @default(0)
+  repair      RepairOrder @relation(fields: [repairId], references: [id], onDelete: Cascade)
+
+  @@index([repairId])
+  @@map("repair_lines")
+}
+
+model RentalOrder {
+  id            String    @id @default(uuid())
+  orderNumber   String    @unique @map("order_number")
+  customerName  String    @map("customer_name")
+  customerEmail String?   @map("customer_email")
+  customerPhone String?   @map("customer_phone")
+  itemName      String    @map("item_name")
+  itemRef       String?   @map("item_ref")
+  quantity      Decimal   @default(1) @db.Decimal(10, 2)
+  period        String    @default("day") // hour | day | week | month
+  unitPrice     Decimal   @default(0) @map("unit_price") @db.Decimal(14, 2)
+  startDate     DateTime  @map("start_date")
+  endDate       DateTime  @map("end_date")
+  rentalFee     Decimal   @default(0) @map("rental_fee") @db.Decimal(14, 2)
+  deposit       Decimal   @default(0) @db.Decimal(14, 2)
+  lateFee       Decimal   @default(0) @map("late_fee") @db.Decimal(14, 2)
+  total         Decimal   @default(0) @db.Decimal(14, 2)
+  status        String    @default("draft") // draft | confirmed | out | returned | cancelled
+  returnedAt    DateTime? @map("returned_at")
+  notes         String?
+  companyId     String?   @map("company_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  company       Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([status])
+  @@map("rental_orders")
+}
+
+model ApprovalRequest {
+  id            String    @id @default(uuid())
+  title         String
+  category      String    @default("purchase") // purchase | expense | leave | budget | other
+  amount        Decimal   @default(0) @db.Decimal(14, 2)
+  requesterName String    @map("requester_name")
+  approverName  String?   @map("approver_name")
+  description   String?
+  status        String    @default("pending") // pending | approved | refused | cancelled
+  decidedAt     DateTime? @map("decided_at")
+  decisionNote  String?   @map("decision_note")
+  createdById   String?   @map("created_by_id")
+  decidedById   String?   @map("decided_by_id")
+  companyId     String?   @map("company_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  company       Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([status])
+  @@map("approval_requests")
+}
+
+model Shift {
+  id           String    @id @default(uuid())
+  employeeName String    @map("employee_name")
+  role         String?
+  startAt      DateTime  @map("start_at")
+  endAt        DateTime  @map("end_at")
+  location     String?
+  status       String    @default("planned") // planned | confirmed | done | absent | cancelled
+  notes        String?
+  companyId    String?   @map("company_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  company      Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([startAt])
+  @@map("shifts")
+}
+
+model Survey {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  audience    String?   // customers | employees | vendors
+  status      String    @default("draft") // draft | live | closed
+  companyId   String?   @map("company_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  questions   SurveyQuestion[]
+  responses   SurveyResponse[]
+  company     Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@map("surveys")
+}
+
+model SurveyQuestion {
+  id       String  @id @default(uuid())
+  surveyId String  @map("survey_id")
+  prompt   String
+  kind     String  @default("rating") // rating | text | choice | yesno
+  options  Json?
+  required Boolean @default(true)
+  position Int     @default(0)
+  survey   Survey  @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+  @@map("survey_questions")
+}
+
+model SurveyResponse {
+  id             String   @id @default(uuid())
+  surveyId       String   @map("survey_id")
+  respondentName String?  @map("respondent_name")
+  answers        Json?
+  score          Float?
+  submittedAt    DateTime @default(now()) @map("submitted_at")
+  survey         Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+  @@map("survey_responses")
+}
+
+model Event {
+  id            String    @id @default(uuid())
+  title         String
+  category      String    @default("conference")
+  description   String?
+  startAt       DateTime  @map("start_at")
+  endAt         DateTime? @map("end_at")
+  location      String?
+  capacity      Int       @default(0)
+  ticketPrice   Decimal   @default(0) @map("ticket_price") @db.Decimal(14, 2)
+  status        String    @default("draft") // draft | published | closed | cancelled
+  companyId     String?   @map("company_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  registrations EventRegistration[]
+  company       Company?  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([startAt])
+  @@map("events")
+}
+
+model EventRegistration {
+  id            String   @id @default(uuid())
+  eventId       String   @map("event_id")
+  attendeeName  String   @map("attendee_name")
+  attendeeEmail String?  @map("attendee_email")
+  seats         Int      @default(1)
+  amount        Decimal  @default(0) @db.Decimal(14, 2)
+  status        String   @default("confirmed") // confirmed | cancelled
+  registeredAt  DateTime @default(now()) @map("registered_at")
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("event_registrations")
+}
+
+/// Append-only trail of who changed what, for every operational record.
+/// Actor identity is stored as plain values (no FK) so the history survives
+/// user deletion and stays readable years later.
+model AuditLog {
+  id         String   @id @default(uuid())
+  companyId  String?  @map("company_id")
+  entity     String // rental | approval | shift | survey | event | registration
+  entityId   String   @map("entity_id")
+  action     String // created | updated | deleted | approved | refused | returned | handover
+  actorId    String?  @map("actor_id")
+  actorEmail String?  @map("actor_email")
+  summary    String?
+  changes    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+  company    Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, entity, entityId])
+  @@index([companyId, createdAt])
+  @@map("audit_logs")
 }
