@@ -1,12 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Building2, FileCheck, Users,
-  HelpCircle, ChevronDown, Shield, X, Zap
+  HelpCircle, ChevronDown, Shield, X, Zap,
+  TrendingUp, Repeat, Boxes
 } from 'lucide-react';
+import { SUITES } from '@/lib/suites';
+import SuiteIcon from '@/components/SuiteIcon';
 
 interface SidebarProps {
   user: { email: string; name?: string } | null;
@@ -15,8 +18,17 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
+// Revenue and Subscriptions sit above Companies on purpose: "who pays me" is
+// the first question an operator opens this panel to answer, and the answer
+// used to require reading five database tables by hand.
+// Suites sits directly under Overview: the panel is read the way the customer
+// dashboard is laid out - pick a suite, then the pages inside it. Revenue and
+// Subscriptions stay below as the cross-suite money views.
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { href: '/dashboard/suites', label: 'Suites', icon: Boxes, expandable: true },
+  { href: '/dashboard/revenue', label: 'Revenue', icon: TrendingUp },
+  { href: '/dashboard/subscriptions', label: 'Subscriptions', icon: Repeat },
   { href: '/dashboard/companies', label: 'Companies', icon: Building2, badge: true },
   { href: '/admin/onboarding', label: 'Approvals', icon: FileCheck },
   { href: '/admin/tools', label: 'Tools', icon: Zap },
@@ -25,7 +37,13 @@ const navItems = [
 
 export default function Sidebar({ user, pendingCount = 0, isOpen = true, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [suitesOpen, setSuitesOpen] = useState(false);
+
+  // Opening any suite page expands the group, so the list stays where the
+  // operator already is instead of collapsing on them.
+  useEffect(() => {
+    if (pathname?.startsWith('/dashboard/suites')) setSuitesOpen(true);
+  }, [pathname]);
 
   const sidebarContent = (
     <>
@@ -41,12 +59,12 @@ export default function Sidebar({ user, pendingCount = 0, isOpen = true, onClose
         </div>
       )}
 
-      {/* Workspace Selector */}
+      {/* Workspace identity. This used to be a button with a chevron wired to a
+          state variable nothing ever read - the arrow spun and no list appeared.
+          The expand behaviour now lives on Suites below, so the dead control is
+          removed instead of left looking broken. */}
       <div className="p-4 border-b border-[#2a2a35]">
-        <button
-          onClick={() => setWorkspaceOpen(!workspaceOpen)}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#1a1a24] transition-colors"
-        >
+        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center flex-shrink-0">
             <Shield className="w-4 h-4 text-white" />
           </div>
@@ -54,8 +72,7 @@ export default function Sidebar({ user, pendingCount = 0, isOpen = true, onClose
             <p className="text-sm font-medium text-white truncate">Admin workspace</p>
             <p className="text-xs text-[hsl(var(--muted-foreground))] truncate">AINOS Platform</p>
           </div>
-          <ChevronDown className={`w-4 h-4 text-[hsl(var(--muted-foreground))] transition-transform ${workspaceOpen ? 'rotate-180' : ''}`} />
-        </button>
+        </div>
       </div>
 
       {/* Navigation */}
@@ -65,25 +82,66 @@ export default function Sidebar({ user, pendingCount = 0, isOpen = true, onClose
         </p>
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname?.startsWith(item.href));
+          const isSuites = item.expandable;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
-                isActive
-                  ? 'bg-purple-600/20 text-purple-400 border border-purple-600/30'
-                  : 'text-[hsl(var(--muted-foreground))] hover:bg-[#1a1a24] hover:text-white'
-              }`}
-            >
-              <item.icon className="w-5 h-5 flex-shrink-0" />
-              <span className="text-sm font-medium flex-1">{item.label}</span>
-              {item.badge && pendingCount > 0 && (
-                <span className="px-2 py-0.5 text-xs font-medium bg-purple-600/30 text-purple-300 rounded-full">
-                  {pendingCount}
-                </span>
+            <div key={item.href}>
+              <div className="flex items-center">
+                <Link
+                  href={item.href}
+                  onClick={onClose}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors flex-1 min-w-0 ${
+                    isActive
+                      ? 'bg-purple-600/20 text-purple-400 border border-purple-600/30'
+                      : 'text-[hsl(var(--muted-foreground))] hover:bg-[#1a1a24] hover:text-white'
+                  }`}
+                >
+                  <item.icon className="w-5 h-5 flex-shrink-0" />
+                  <span className="text-sm font-medium flex-1">{item.label}</span>
+                  {item.badge && pendingCount > 0 && (
+                    <span className="px-2 py-0.5 text-xs font-medium bg-purple-600/30 text-purple-300 rounded-full">
+                      {pendingCount}
+                    </span>
+                  )}
+                </Link>
+                {isSuites && (
+                  <button
+                    onClick={() => setSuitesOpen(open => !open)}
+                    aria-label={suitesOpen ? 'Collapse suites' : 'Expand suites'}
+                    aria-expanded={suitesOpen}
+                    className="p-2 ml-1 rounded-lg text-[hsl(var(--muted-foreground))] hover:bg-[#1a1a24] hover:text-white"
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${suitesOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                )}
+              </div>
+
+              {/* The twelve suites, listed the same way the customer dashboard
+                  groups them. Names come from the shared catalogue, so a rename
+                  in one place shows up here rather than going stale. */}
+              {isSuites && suitesOpen && (
+                <div className="mt-1 mb-1 ml-5 pl-3 border-l border-[#2a2a35] space-y-0.5 max-h-[45vh] overflow-y-auto">
+                  {SUITES.map((suite) => {
+                    const href = `/dashboard/suites/${suite.key}`;
+                    const childActive = pathname === href;
+                    return (
+                      <Link
+                        key={suite.key}
+                        href={href}
+                        onClick={onClose}
+                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors ${
+                          childActive
+                            ? 'bg-purple-600/15 text-purple-300'
+                            : 'text-[hsl(var(--muted-foreground))] hover:bg-[#1a1a24] hover:text-white'
+                        }`}
+                      >
+                        <SuiteIcon suiteKey={suite.key} className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span className="truncate">{suite.shortTitle}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            </Link>
+            </div>
           );
         })}
       </nav>
@@ -100,10 +158,8 @@ export default function Sidebar({ user, pendingCount = 0, isOpen = true, onClose
               </p>
             </div>
           </div>
-          <button className="text-xs text-purple-400 hover:text-purple-300 font-medium mt-2 flex items-center gap-1">
-            Visit help center
-            <span className="text-[10px]"></span>
-          </button>
+          {/* Removed: a "Visit help center" button with no handler and no target.
+              A control that goes nowhere reads as broken to an operator. */}
         </div>
       </div>
 
