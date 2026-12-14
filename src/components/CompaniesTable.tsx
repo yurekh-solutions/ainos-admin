@@ -41,15 +41,16 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
         <div>
           <h3 className="text-lg font-semibold text-white">Recent Companies</h3>
           <p className="text-sm text-[hsl(var(--muted-foreground))] mt-1">
-            New possibilities, ready for your next move.
+            Workspaces ordered by most recent sign-up.
           </p>
         </div>
+        {/* Pointed at /admin/onboarding, which is the document-approval queue - a
+            different job. "All companies" belongs on the companies list. */}
         <Link
-          href="/admin/onboarding"
+          href="/dashboard/companies"
           className="text-sm text-purple-400 hover:text-purple-300 font-medium flex items-center gap-1"
         >
           View all companies
-          <span className="text-xs"></span>
         </Link>
       </div>
 
@@ -120,7 +121,15 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
                         <Building2 className="w-5 h-5 text-purple-400" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-white">{company.name}</p>
+                        {/* The name opens the company's own page: subscriptions,
+                            credits, users and usage. The eye icon stays on
+                            onboarding approval, which is a different job. */}
+                        <Link
+                          href={`/dashboard/companies/${company.id}`}
+                          className="text-sm font-medium text-white hover:text-purple-400"
+                        >
+                          {company.name}
+                        </Link>
                       </div>
                     </div>
                   </td>

@@ -52,6 +52,17 @@ export default function CompaniesPage() {
     checkAuth();
   }, []);
 
+  // Deep links from the top bar and the bell (?search= / ?status=) seed the
+  // filters. Read off window rather than useSearchParams so this client page
+  // does not need a Suspense boundary wrapped around it at build time.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const s = params.get('search');
+    const st = params.get('status');
+    if (s) setSearch(s);
+    if (st && ['all', 'pending', 'approved', 'rejected'].includes(st)) setFilter(st);
+  }, []);
+
   useEffect(() => {
     if (user) fetchCompanies();
   }, [user, filter, page, search]);
@@ -120,7 +131,7 @@ export default function CompaniesPage() {
       <Sidebar user={user} pendingCount={stats?.pendingApprovals || 0} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="lg:ml-64">
-        <TopBar user={user} title="Companies" subtitle="Workspace" onMenuToggle={() => setSidebarOpen(true)} />
+        <TopBar user={user} title="Companies" subtitle="Workspace" onMenuToggle={() => setSidebarOpen(true)} pendingCount={stats?.pendingApprovals ?? 0} />
 
         <main className="p-6 max-w-[1600px]">
           {/* Header */}

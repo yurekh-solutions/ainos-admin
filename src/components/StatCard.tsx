@@ -5,7 +5,8 @@ import { TrendingUp, TrendingDown } from 'lucide-react';
 interface StatCardProps {
   label: string;
   value: string | number;
-  change?: number;
+  // null means there is no prior-month baseline, so no percentage is shown.
+  change?: number | null;
   icon: React.ReactNode;
   sparklineData?: number[];
 }
@@ -44,7 +45,7 @@ function Sparkline({ data, color = '#7c3aed' }: { data: number[]; color?: string
 }
 
 export default function StatCard({ label, value, change, icon, sparklineData }: StatCardProps) {
-  const isPositive = change !== undefined && change >= 0;
+  const isPositive = change !== null && change !== undefined && change >= 0;
 
   return (
     <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-2xl p-6 hover:border-purple-600/30 transition-all">
@@ -63,7 +64,7 @@ export default function StatCard({ label, value, change, icon, sparklineData }: 
         <p className="text-sm text-[hsl(var(--muted-foreground))]">{label}</p>
         <div className="flex items-end gap-3">
           <h3 className="text-3xl font-bold text-white">{value}</h3>
-          {change !== undefined && (
+          {change !== null && change !== undefined && (
             <div className={`flex items-center gap-1 text-sm font-medium ${
               isPositive ? 'text-green-400' : 'text-red-400'
             }`}>
@@ -72,7 +73,7 @@ export default function StatCard({ label, value, change, icon, sparklineData }: 
             </div>
           )}
         </div>
-        {change !== undefined && (
+        {change !== null && change !== undefined && (
           <p className="text-xs text-[hsl(var(--muted-foreground))]">
             vs. previous month
           </p>

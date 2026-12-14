@@ -21,13 +21,15 @@ interface DashboardStats {
   totalUsers: number;
   totalDocuments: number;
   changes: {
-    companies: number;
-    pending: number;
-    approved: number;
-    users: number;
+    companies: number | null;
+    pending: number | null;
+    approved: number | null;
+    users: number | null;
   };
   chartData: number[];
   lastMonthChartData: number[];
+  userSeries: number[];
+  approvedSeries: number[];
   activities: Array<{
     id: string;
     action: string;
@@ -129,12 +131,16 @@ export default function DashboardPage() {
     return null;
   }
 
+  // Greeting follows the actual clock; it used to say "Good morning" at 9pm.
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   return (
     <div className="min-h-screen bg-[#0a0a0f]">
       <Sidebar user={user} pendingCount={stats?.pendingApprovals || 0} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
       <div className="lg:ml-64">
-        <TopBar user={user} title="Overview" subtitle="Workspace" onMenuToggle={() => setSidebarOpen(true)} />
+        <TopBar user={user} title="Overview" subtitle="Workspace" onMenuToggle={() => setSidebarOpen(true)} pendingCount={stats?.pendingApprovals ?? 0} />
         
         <main className="p-6 max-w-[1600px]">
           {/* Header Section */}
@@ -145,7 +151,7 @@ export default function DashboardPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h1 className="text-3xl font-bold text-white mb-2">
-                  Good morning, {user?.name || 'Admin'}.
+                  {greeting}, {user?.name || 'Admin'}.
                 </h1>
                 <p className="text-[hsl(var(--muted-foreground))]">
                   Here's what's moving your business forward today.
@@ -173,10 +179,13 @@ export default function DashboardPage() {
                   Business Overview
                 </h2>
               </div>
-              <button className="flex items-center gap-2 px-4 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white hover:bg-[#2a2a35] transition-colors">
+              {/* Was a button with no handler. The chart beside it always covers
+                  the last 30 days, so this now states that instead of implying a
+                  picker that does not exist. */}
+              <div className="flex items-center gap-2 px-4 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-[hsl(var(--muted-foreground))]">
                 <Calendar className="w-4 h-4" />
-                This month
-              </button>
+                Last 30 days
+              </div>
             </div>
 
             {/* Stats Grid */}
@@ -189,26 +198,27 @@ export default function DashboardPage() {
                   icon={<Building2 className="w-6 h-6 text-blue-400" />}
                   sparklineData={stats.chartData.slice(-7)}
                 />
+                {/* Pending has no historical series: it is a current state, so any
+                    trend line drawn for it would be invented. No sparkline shown. */}
                 <StatCard
                   label="Pending Approvals"
                   value={stats.pendingApprovals}
                   change={stats.changes.pending}
                   icon={<FileText className="w-6 h-6 text-amber-400" />}
-                  sparklineData={stats.chartData.slice(-7).map(v => v * 0.8)}
                 />
                 <StatCard
                   label="Approved"
                   value={stats.approvedCompanies}
                   change={stats.changes.approved}
                   icon={<TrendingUp className="w-6 h-6 text-green-400" />}
-                  sparklineData={stats.chartData.slice(-7).map(v => v * 0.6)}
+                  sparklineData={stats.approvedSeries.slice(-7)}
                 />
                 <StatCard
                   label="Total Users"
                   value={stats.totalUsers}
                   change={stats.changes.users}
                   icon={<Users className="w-6 h-6 text-purple-400" />}
-                  sparklineData={stats.chartData.slice(-7).map(v => v * 1.2)}
+                  sparklineData={stats.userSeries.slice(-7)}
                 />
               </div>
             )}

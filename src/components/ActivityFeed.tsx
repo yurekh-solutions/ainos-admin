@@ -41,7 +41,7 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
         <div>
           <h3 className="text-lg font-semibold text-white">Workspace Activity</h3>
           <p className="text-sm text-[hsl(var(--muted-foreground))] mt-1">
-            The latest, without the noise.
+            Recent registrations, approvals and uploads.
           </p>
         </div>
       </div>

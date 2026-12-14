@@ -102,14 +102,23 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Dev credentials - this console has a live operator password in
-              them, so the block is compiled out of production builds. */}
-          {process.env.NODE_ENV !== 'production' && (
+          {/* Dev credentials. The operator password is live, so nothing here is
+              hardcoded: the block renders only when NEXT_PUBLIC_DEV_CREDENTIALS
+              is set to "true" at build time. That flag lives in .env.local, which
+              is git-ignored and absent from the deployed environment, so the
+              console never ships its own login details. */}
+          {process.env.NEXT_PUBLIC_DEV_CREDENTIALS === 'true' && (
             <div className="mt-6 p-4 bg-purple-950/30 border border-purple-800/40 rounded-lg">
               <p className="text-xs font-semibold text-purple-300 mb-2">Dev Credentials</p>
               <div className="space-y-1 text-xs text-purple-200/80">
-                <p><span className="text-purple-400">Email:</span> yurekhsolutions@gmail.com</p>
-                <p><span className="text-purple-400">Password:</span> admin123</p>
+                <p>
+                  <span className="text-purple-400">Email:</span>{' '}
+                  {process.env.NEXT_PUBLIC_DEV_EMAIL}
+                </p>
+                <p>
+                  <span className="text-purple-400">Password:</span>{' '}
+                  {process.env.NEXT_PUBLIC_DEV_PASSWORD}
+                </p>
               </div>
             </div>
           )}

@@ -135,6 +135,36 @@ export async function GET(req: NextRequest) {
     });
     const lastMonthChartData = Object.values(lastMonthDailyData);
 
+    // Real per-metric daily series. The overview cards used to redraw the company
+    // series multiplied by made-up factors, which plotted trends that were never
+    // measured. Each series below is counted from its own timestamp column.
+    const seriesFor = (dates: (Date | null)[]) => {
+      const byDay: Record<string, number> = {};
+      for (let i = 29; i >= 0; i--) {
+        const key = new Date(now.getTime() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        byDay[key] = 0;
+      }
+      for (const d of dates) {
+        if (!d) continue;
+        const key = d.toISOString().split('T')[0];
+        if (byDay[key] !== undefined) byDay[key]++;
+      }
+      return Object.values(byDay);
+    };
+
+    const [seriesUsers, seriesApproved] = await Promise.all([
+      prisma.user.findMany({
+        where: { createdAt: { gte: thirtyDaysAgo } },
+        select: { createdAt: true },
+      }),
+      prisma.company.findMany({
+        where: { onboardingReviewedAt: { gte: thirtyDaysAgo } },
+        select: { onboardingReviewedAt: true },
+      }),
+    ]);
+    const userSeries = seriesFor(seriesUsers.map((u) => u.createdAt));
+    const approvedSeries = seriesFor(seriesApproved.map((c) => c.onboardingReviewedAt));
+
     // Recent activity
     const [recentComps, recentUsers, recentDocs] = await Promise.all([
       prisma.company.findMany({
@@ -183,8 +213,10 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
       .slice(0, 10);
 
-    const calcChange = (current: number, previous: number) => {
-      if (previous === 0) return current > 0 ? 100 : 0;
+    const calcChange = (current: number, previous: number): number | null => {
+      // No prior-month baseline means no honest percentage. Returning null makes
+      // the card omit the badge rather than invent a "+100%".
+      if (previous === 0) return null;
       return Math.round(((current - previous) / previous) * 100 * 10) / 10;
     };
 
@@ -203,6 +235,8 @@ export async function GET(req: NextRequest) {
       },
       chartData,
       lastMonthChartData,
+      userSeries,
+      approvedSeries,
       activities,
     });
   } catch (error) {
