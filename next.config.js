@@ -20,6 +20,10 @@ const nextConfig = {
   reactStrictMode: true,
   // Leaks the exact Next.js version to every scanner that asks for it.
   poweredByHeader: false,
+  experimental: {
+    // This app is kept current through the security upgrade flow.
+    agentUpgrade: 'security',
+  },
   async headers() {
     return [
       {
