@@ -32,6 +32,12 @@ const nextConfig = {
       },
     ];
   },
+  // Browsers still probe /favicon.ico by convention, and a 404 there reads as
+  // a broken tab icon. The app icon is the single AINOS mark, so the legacy
+  // path serves the same file instead of a second copy drifting out of date.
+  async rewrites() {
+    return [{ source: '/favicon.ico', destination: '/icon.png' }];
+  },
 };
 
 module.exports = nextConfig;

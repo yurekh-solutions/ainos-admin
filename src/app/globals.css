@@ -2,19 +2,22 @@
 @import "tailwindcss";
 
 @layer base {
+  /* Same values as the customer app (ainos/src/app/globals.css) so the two
+     products read as one brand: white surfaces, deep-violet accent, cool greys. */
   :root {
-    --background: 240 10% 4%;
-    --foreground: 0 0% 95%;
-    --card: 240 6% 10%;
-    --card-foreground: 0 0% 95%;
+    --background: 0 0% 100%;
+    --foreground: 220 20% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 15%;
     --primary: 252 60% 55%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 4% 16%;
-    --secondary-foreground: 0 0% 95%;
-    --muted: 240 4% 14%;
-    --muted-foreground: 240 4% 55%;
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
+    --primary-glow: 252 65% 65%;
+    --secondary: 220 15% 96%;
+    --secondary-foreground: 220 20% 15%;
+    --muted: 220 10% 95%;
+    --muted-foreground: 220 10% 45%;
+    --border: 220 10% 90%;
+    --input: 220 10% 90%;
     --ring: 252 60% 55%;
     --radius: 0.75rem;
   }
@@ -48,21 +51,136 @@ body {
   height: 0 !important;
 }
 
+@layer components {
+  /* One button system for the whole admin console, matching the customer app:
+     deep-violet primary (#5b21b6), white surfaces, 12px radius, violet focus. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(91 33 182 / 0.5);
+  }
+
+  .btn-primary {
+    background: #5b21b6;
+    color: #fff;
+    box-shadow: 0 10px 15px -3px rgb(76 29 149 / 0.25), 0 4px 6px -4px rgb(76 29 149 / 0.25);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #4c1d95;
+  }
+
+  .btn-secondary {
+    background: #fff;
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
+    font-weight: 500;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: hsl(var(--secondary));
+  }
+
+  .btn-success {
+    background: #059669;
+    color: #fff;
+    box-shadow: 0 10px 15px -3px rgb(4 120 87 / 0.25), 0 4px 6px -4px rgb(4 120 87 / 0.25);
+  }
+  .btn-success:hover:not(:disabled) {
+    background: #047857;
+  }
+
+  .btn-success-soft {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    font-weight: 500;
+  }
+  .btn-success-soft:hover:not(:disabled) {
+    background: #d1fae5;
+  }
+
+  .btn-danger {
+    background: #dc2626;
+    color: #fff;
+    box-shadow: 0 10px 15px -3px rgb(185 28 28 / 0.25), 0 4px 6px -4px rgb(185 28 28 / 0.25);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #b91c1c;
+  }
+
+  .btn-danger-soft {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    font-weight: 500;
+  }
+  .btn-danger-soft:hover:not(:disabled) {
+    background: #fee2e2;
+  }
+
+  .btn-icon {
+    padding: 0.5rem;
+  }
+
+  /* Form fields: white surface, violet focus ring. */
+  .glass-input {
+    background: #fff;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    color: hsl(var(--foreground));
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .glass-input::placeholder {
+    color: hsl(var(--muted-foreground));
+  }
+  .glass-input:focus {
+    outline: none;
+    border-color: #5b21b6;
+    box-shadow: 0 0 0 3px rgb(91 33 182 / 0.18);
+  }
+
+  /* Status chips used by the onboarding queue. */
+  .status-warning {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+  }
+  .status-info {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+  .status-success {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+  .status-error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+}
+
 .glass-card {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3);
-}
-
-.btn-primary {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  border-radius: 0.5rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
+  box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
 }

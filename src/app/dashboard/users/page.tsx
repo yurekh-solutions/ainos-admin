@@ -86,37 +86,37 @@ export default function UsersPage() {
   const totalPages = Math.ceil(total / perPage);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar user={user} pendingCount={stats?.pendingApprovals || 0} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="lg:ml-64">
         <TopBar user={user} title="Users" subtitle="Workspace" onMenuToggle={() => setSidebarOpen(true)} />
 
-        <main className="p-6 max-w-[1600px]">
+        <main className="p-4 sm:p-6 max-w-[1600px]">
           {/* Header */}
-          <div className="mb-8">
-            <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">
+          <div className="mb-6 sm:mb-8">
+            <p className="text-xs font-semibold text-violet-600 uppercase tracking-wider mb-2">
               User Management
             </p>
-            <h1 className="text-3xl font-bold text-white mb-2">All Users</h1>
-            <p className="text-[hsl(var(--muted-foreground))]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-2">All Users</h1>
+            <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))]">
               View and manage platform users.
             </p>
           </div>
 
           {/* Search Bar */}
-          <div className="flex items-center gap-4 mb-6">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 mb-6">
+            <div className="relative flex-1 w-full sm:max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(var(--muted-foreground))]" />
               <input
                 type="text"
                 placeholder="Search users..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:border-purple-500/50 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-[hsl(var(--border))] rounded-xl text-sm text-[hsl(var(--foreground))] placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6] transition-colors"
               />
             </div>
-            <div className="flex items-center gap-2 text-sm text-[hsl(var(--muted-foreground))]">
+            <div className="flex items-center gap-2 text-sm text-[hsl(var(--muted-foreground))] shrink-0">
               <Users className="w-4 h-4" />
               <span>{total} total</span>
             </div>
@@ -126,12 +126,12 @@ export default function UsersPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="bg-[#1a1a24] border border-[#2a2a35] rounded-xl p-5 animate-pulse">
+                <div key={i} className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-xl p-5 animate-pulse">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-full bg-[#2a2a35]" />
+                    <div className="w-10 h-10 rounded-full bg-[hsl(var(--border))]" />
                     <div className="flex-1">
-                      <div className="h-4 bg-[#2a2a35] rounded w-24 mb-2" />
-                      <div className="h-3 bg-[#2a2a35] rounded w-32" />
+                      <div className="h-4 bg-[hsl(var(--border))] rounded w-24 mb-2" />
+                      <div className="h-3 bg-[hsl(var(--border))] rounded w-32" />
                     </div>
                   </div>
                 </div>
@@ -144,16 +144,16 @@ export default function UsersPage() {
               filteredUsers.map((u) => (
                 <div
                   key={u.id}
-                  className="bg-[#1a1a24] border border-[#2a2a35] rounded-xl p-5 hover:border-purple-600/30 transition-colors"
+                  className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-xl p-5 hover:border-violet-200 transition-colors"
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-600 to-violet-700 flex items-center justify-center flex-shrink-0">
                       <span className="text-sm font-medium text-white">
                         {u.name.charAt(0).toUpperCase()}
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-white truncate">{u.name}</p>
+                      <p className="text-sm font-medium text-[hsl(var(--foreground))] truncate">{u.name}</p>
                       <p className="text-xs text-[hsl(var(--muted-foreground))] truncate">{u.email}</p>
                     </div>
                   </div>
@@ -174,7 +174,7 @@ export default function UsersPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-6 px-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mt-6 px-1 sm:px-2">
               <p className="text-sm text-[hsl(var(--muted-foreground))]">
                 Showing {(page - 1) * perPage + 1}–{Math.min(page * perPage, total)} of {total}
               </p>
@@ -182,14 +182,14 @@ export default function UsersPage() {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="px-3 py-1.5 text-sm bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-white hover:bg-[#2a2a35] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="btn btn-secondary px-3 py-1.5 text-sm"
                 >
                   Previous
                 </button>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="px-3 py-1.5 text-sm bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-white hover:bg-[#2a2a35] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="btn btn-secondary px-3 py-1.5 text-sm"
                 >
                   Next
                 </button>

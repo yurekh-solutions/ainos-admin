@@ -48,36 +48,29 @@ export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    checkAuth();
+    loadDashboard();
   }, []);
 
-  const checkAuth = async () => {
+  // Session, stats and the company table are independent reads. Awaiting the
+  // session check first added a full round trip before either data request
+  // even started, so the overview sat on its spinner for no reason.
+  const loadDashboard = async () => {
     try {
-      const response = await fetch('/api/session');
-      const data = await response.json();
-      
-      if (!data.user) {
-        router.push('/login');
-        return;
-      }
-      
-      setUser(data.user);
-      fetchDashboardData();
-    } catch {
-      router.push('/login');
-    }
-  };
-
-  const fetchDashboardData = async () => {
-    try {
-      const [statsRes, companiesRes] = await Promise.all([
+      const [sessionRes, statsRes, companiesRes] = await Promise.all([
+        fetch('/api/session'),
         fetch('/api/admin/stats'),
         fetch('/api/admin/companies?limit=10'),
       ]);
 
+      const session = await sessionRes.json().catch(() => ({}));
+      if (!session.user) {
+        router.push('/login');
+        return;
+      }
+      setUser(session.user);
+
       if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData);
+        setStats(await statsRes.json());
       }
 
       if (companiesRes.ok) {
@@ -86,6 +79,7 @@ export default function DashboardPage() {
       }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
+      router.push('/login');
     } finally {
       setLoading(false);
     }
@@ -118,9 +112,9 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
+      <div className="min-h-screen bg-[hsl(var(--background))] flex items-center justify-center">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-violet-400"></div>
           <p className="mt-4 text-[hsl(var(--muted-foreground))]">Loading dashboard...</p>
         </div>
       </div>
@@ -136,33 +130,33 @@ export default function DashboardPage() {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar user={user} pendingCount={stats?.pendingApprovals || 0} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
       <div className="lg:ml-64">
         <TopBar user={user} title="Overview" subtitle="Workspace" onMenuToggle={() => setSidebarOpen(true)} pendingCount={stats?.pendingApprovals ?? 0} />
         
-        <main className="p-6 max-w-[1600px]">
+        <main className="p-4 sm:p-6 max-w-[1600px]">
           {/* Header Section */}
-          <div className="mb-8">
-            <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">
+          <div className="mb-6 sm:mb-8">
+            <p className="text-xs font-semibold text-violet-600 uppercase tracking-wider mb-2">
               Your Business, In Focus
             </p>
-            <div className="flex items-start justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-white mb-2">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="min-w-0">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-2 break-words">
                   {greeting}, {user?.name || 'Admin'}.
                 </h1>
-                <p className="text-[hsl(var(--muted-foreground))]">
+                <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))]">
                   Here's what's moving your business forward today.
                 </p>
               </div>
-              <div className="flex items-center gap-3">
-                <button onClick={handleExportReport} className="flex items-center gap-2 px-4 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white hover:bg-[#2a2a35] transition-colors">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:shrink-0">
+                <button onClick={handleExportReport} className="btn btn-secondary">
                   <Download className="w-4 h-4" />
                   Export report
                 </button>
-                <button onClick={() => router.push('/dashboard/companies')} className="flex items-center gap-2 px-4 py-2 bg-purple-600 rounded-lg text-sm text-white hover:bg-purple-700 transition-colors">
+                <button onClick={() => router.push('/dashboard/companies')} className="btn btn-primary">
                   <Plus className="w-4 h-4" />
                   View Companies
                 </button>
@@ -172,17 +166,17 @@ export default function DashboardPage() {
 
           {/* Business Overview Section */}
           <div className="mb-8">
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-purple-500"></div>
-                <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
+                <div className="w-2 h-2 rounded-full bg-[#5b21b6]"></div>
+                <h2 className="text-sm font-semibold text-[hsl(var(--foreground))] uppercase tracking-wider">
                   Business Overview
                 </h2>
               </div>
               {/* Was a button with no handler. The chart beside it always covers
                   the last 30 days, so this now states that instead of implying a
                   picker that does not exist. */}
-              <div className="flex items-center gap-2 px-4 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-[hsl(var(--muted-foreground))]">
+              <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-xl text-xs sm:text-sm text-[hsl(var(--muted-foreground))]">
                 <Calendar className="w-4 h-4" />
                 Last 30 days
               </div>
@@ -190,12 +184,12 @@ export default function DashboardPage() {
 
             {/* Stats Grid */}
             {stats && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
                 <StatCard
                   label="Total Companies"
                   value={stats.totalCompanies}
                   change={stats.changes.companies}
-                  icon={<Building2 className="w-6 h-6 text-blue-400" />}
+                  icon={<Building2 className="w-6 h-6 text-blue-700" />}
                   sparklineData={stats.chartData.slice(-7)}
                 />
                 {/* Pending has no historical series: it is a current state, so any
@@ -204,20 +198,20 @@ export default function DashboardPage() {
                   label="Pending Approvals"
                   value={stats.pendingApprovals}
                   change={stats.changes.pending}
-                  icon={<FileText className="w-6 h-6 text-amber-400" />}
+                  icon={<FileText className="w-6 h-6 text-amber-600" />}
                 />
                 <StatCard
                   label="Approved"
                   value={stats.approvedCompanies}
                   change={stats.changes.approved}
-                  icon={<TrendingUp className="w-6 h-6 text-green-400" />}
+                  icon={<TrendingUp className="w-6 h-6 text-green-700" />}
                   sparklineData={stats.approvedSeries.slice(-7)}
                 />
                 <StatCard
                   label="Total Users"
                   value={stats.totalUsers}
                   change={stats.changes.users}
-                  icon={<Users className="w-6 h-6 text-purple-400" />}
+                  icon={<Users className="w-6 h-6 text-violet-600" />}
                   sparklineData={stats.userSeries.slice(-7)}
                 />
               </div>

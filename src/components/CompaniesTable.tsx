@@ -18,11 +18,11 @@ interface CompaniesTableProps {
 }
 
 const statusColors: Record<string, string> = {
-  pending: 'bg-amber-950 text-amber-300',
-  docs_submitted: 'bg-blue-950 text-blue-300',
-  under_review: 'bg-purple-950 text-purple-300',
-  approved: 'bg-green-950 text-green-300',
-  rejected: 'bg-red-950 text-red-300',
+  pending: 'bg-amber-50 text-amber-600',
+  docs_submitted: 'bg-blue-50 text-blue-600',
+  under_review: 'bg-violet-100 text-violet-600',
+  approved: 'bg-green-50 text-green-700',
+  rejected: 'bg-red-50 text-red-600',
   suspended: 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]',
 };
 
@@ -36,10 +36,10 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
     : companies.filter(c => c.onboardingStatus.toLowerCase() === activeTab.toLowerCase());
 
   return (
-    <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-2xl p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-2xl p-4 sm:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-white">Recent Companies</h3>
+          <h3 className="text-lg font-semibold text-[hsl(var(--foreground))]">Recent Companies</h3>
           <p className="text-sm text-[hsl(var(--muted-foreground))] mt-1">
             Workspaces ordered by most recent sign-up.
           </p>
@@ -48,27 +48,27 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
             different job. "All companies" belongs on the companies list. */}
         <Link
           href="/dashboard/companies"
-          className="text-sm text-purple-400 hover:text-purple-300 font-medium flex items-center gap-1"
+          className="text-sm text-violet-600 hover:text-violet-600 font-medium flex items-center gap-1 shrink-0"
         >
           View all companies
         </Link>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 mb-4 border-b border-[#2a2a35]">
+      <div className="flex items-center gap-2 mb-4 border-b border-[hsl(var(--border))] overflow-x-auto">
         {tabs.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
+            className={`px-3 sm:px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
               activeTab === tab
-                ? 'text-purple-400 border-b-2 border-purple-500'
-                : 'text-[hsl(var(--muted-foreground))] hover:text-white'
+                ? 'text-violet-600 border-b-2 border-violet-400'
+                : 'text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]'
             }`}
           >
             {tab}
             {tab === 'Pending' && (
-              <span className="ml-2 px-2 py-0.5 text-xs bg-purple-600/30 text-purple-300 rounded-full">
+              <span className="ml-2 px-2 py-0.5 text-xs bg-violet-100 text-violet-600 rounded-full">
                 {companies.filter(c => c.onboardingStatus === 'pending').length}
               </span>
             )}
@@ -78,9 +78,9 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
 
       {/* Table */}
       <div className="overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-        <table className="w-full">
+        <table className="w-full min-w-[680px]">
           <thead>
-            <tr className="border-b border-[#2a2a35]">
+            <tr className="border-b border-[hsl(var(--border))]">
               <th className="text-left py-3 px-4 text-xs font-semibold text-[hsl(var(--muted-foreground))] uppercase tracking-wider">
                 Name / Company
               </th>
@@ -113,12 +113,12 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
               filtered.map((company) => (
                 <tr
                   key={company.id}
-                  className="border-b border-[#2a2a35] hover:bg-[#0f0f1a] transition-colors"
+                  className="border-b border-[hsl(var(--border))] hover:bg-white transition-colors"
                 >
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-purple-950/50 flex items-center justify-center">
-                        <Building2 className="w-5 h-5 text-purple-400" />
+                      <div className="w-10 h-10 rounded-lg bg-violet-100 flex items-center justify-center">
+                        <Building2 className="w-5 h-5 text-violet-600" />
                       </div>
                       <div>
                         {/* The name opens the company's own page: subscriptions,
@@ -126,7 +126,7 @@ export default function CompaniesTable({ companies }: CompaniesTableProps) {
                             onboarding approval, which is a different job. */}
                         <Link
                           href={`/dashboard/companies/${company.id}`}
-                          className="text-sm font-medium text-white hover:text-purple-400"
+                          className="text-sm font-medium text-[hsl(var(--foreground))] hover:text-violet-600"
                         >
                           {company.name}
                         </Link>

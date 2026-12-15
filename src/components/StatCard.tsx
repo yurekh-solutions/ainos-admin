@@ -48,9 +48,9 @@ export default function StatCard({ label, value, change, icon, sparklineData }: 
   const isPositive = change !== null && change !== undefined && change >= 0;
 
   return (
-    <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-2xl p-6 hover:border-purple-600/30 transition-all">
-      <div className="flex items-start justify-between mb-4">
-        <div className="w-12 h-12 rounded-xl bg-purple-950/50 flex items-center justify-center">
+    <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-2xl p-5 sm:p-6 hover:border-violet-200 transition-all">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center">
           {icon}
         </div>
         {sparklineData && (
@@ -62,11 +62,11 @@ export default function StatCard({ label, value, change, icon, sparklineData }: 
 
       <div className="space-y-2">
         <p className="text-sm text-[hsl(var(--muted-foreground))]">{label}</p>
-        <div className="flex items-end gap-3">
-          <h3 className="text-3xl font-bold text-white">{value}</h3>
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+          <h3 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))]">{value}</h3>
           {change !== null && change !== undefined && (
             <div className={`flex items-center gap-1 text-sm font-medium ${
-              isPositive ? 'text-green-400' : 'text-red-400'
+              isPositive ? 'text-green-700' : 'text-red-600'
             }`}>
               {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
               <span>{Math.abs(change)}%</span>

@@ -15,10 +15,10 @@ interface ActivityFeedProps {
 }
 
 const iconMap = {
-  approved: { icon: CheckCircle2, color: 'text-green-400', bg: 'bg-green-950/50' },
-  rejected: { icon: XCircle, color: 'text-red-400', bg: 'bg-red-950/50' },
-  pending: { icon: Clock, color: 'text-amber-400', bg: 'bg-amber-950/50' },
-  document: { icon: FileText, color: 'text-blue-400', bg: 'bg-blue-950/50' },
+  approved: { icon: CheckCircle2, color: 'text-green-700', bg: 'bg-green-50' },
+  rejected: { icon: XCircle, color: 'text-red-600', bg: 'bg-red-50' },
+  pending: { icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50' },
+  document: { icon: FileText, color: 'text-blue-700', bg: 'bg-blue-50' },
 };
 
 function timeAgo(dateString: string): string {
@@ -36,10 +36,10 @@ function timeAgo(dateString: string): string {
 
 export default function ActivityFeed({ activities }: ActivityFeedProps) {
   return (
-    <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-2xl p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-2xl p-4 sm:p-6">
+      <div className="flex items-center justify-between gap-3 mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-white">Workspace Activity</h3>
+          <h3 className="text-lg font-semibold text-[hsl(var(--foreground))]">Workspace Activity</h3>
           <p className="text-sm text-[hsl(var(--muted-foreground))] mt-1">
             Recent registrations, approvals and uploads.
           </p>
@@ -61,7 +61,7 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
                   <Icon className={`w-5 h-5 ${config.color}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white">
+                  <p className="text-sm text-[hsl(var(--foreground))]">
                     <span className="font-medium">{activity.action}</span>
                     {' '}{activity.description}
                   </p>

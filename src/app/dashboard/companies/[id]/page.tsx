@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft, Building2, Copy, Check, Coins, Users, Activity,
-  FileText, ShieldCheck, AlertTriangle, CreditCard,
+  FileText, BadgeCheck, AlertTriangle, CreditCard,
 } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import TopBar from '@/components/TopBar';
@@ -100,28 +100,28 @@ function Copyable({ value }: { value: string }) {
     } catch { /* clipboard blocked */ }
   };
   return (
-    <button onClick={copy} title={value} className="flex items-center gap-2 font-mono text-xs text-[hsl(var(--muted-foreground))] hover:text-white">
+    <button onClick={copy} title={value} className="flex items-center gap-2 font-mono text-xs text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]">
       <span>{value}</span>
-      {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+      {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
     </button>
   );
 }
 
 function Pill({ text, tone }: { text: string; tone: 'good' | 'warn' | 'bad' | 'muted' }) {
   const map = {
-    good: 'bg-emerald-900/30 text-emerald-400',
-    warn: 'bg-amber-900/30 text-amber-400',
-    bad: 'bg-[#241a1a] text-red-400/80',
-    muted: 'bg-[#1e1e28] text-[hsl(var(--muted-foreground))]',
+    good: 'bg-emerald-50 text-emerald-700',
+    warn: 'bg-amber-50 text-amber-600',
+    bad: 'bg-[#fef2f2] text-red-600',
+    muted: 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]',
   };
   return <span className={`text-xs px-2 py-0.5 rounded-full ${map[tone]}`}>{text}</span>;
 }
 
 function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl overflow-hidden mb-6">
-      <div className="px-5 py-3 border-b border-[#2a2a35]">
-        <h2 className="text-sm font-semibold text-white uppercase tracking-wider">{title}</h2>
+    <div className="bg-white border border-[hsl(var(--border))] rounded-xl overflow-hidden mb-6">
+      <div className="px-5 py-3 border-b border-[hsl(var(--border))]">
+        <h2 className="text-sm font-semibold text-[hsl(var(--foreground))] uppercase tracking-wider">{title}</h2>
         {hint && <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1">{hint}</p>}
       </div>
       {children}
@@ -133,7 +133,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-1">{label}</p>
-      <p className="text-sm text-white break-words">{value || '-'}</p>
+      <p className="text-sm text-[hsl(var(--foreground))] break-words">{value || '-'}</p>
     </div>
   );
 }
@@ -186,25 +186,25 @@ export default function CompanyDetailPage() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar user={user} pendingCount={0} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:ml-64">
         <TopBar user={user} title="Company" subtitle="Platform" onMenuToggle={() => setSidebarOpen(true)} />
-        <main className="p-6 max-w-[1500px]">
-          <Link href="/dashboard/companies" className="inline-flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))] hover:text-white mb-5">
+        <main className="p-4 sm:p-6 max-w-[1500px]">
+          <Link href="/dashboard/companies" className="inline-flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] mb-5">
             <ArrowLeft className="w-3.5 h-3.5" /> All companies
           </Link>
 
           {loading && (
             <div className="flex items-center justify-center py-24">
-              <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-purple-500" />
+              <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-violet-400" />
             </div>
           )}
 
           {!loading && error && (
-            <div className="bg-[#12121a] border border-red-900/40 rounded-xl p-6">
-              <p className="text-sm text-red-400">{error}</p>
-              <button onClick={load} className="mt-4 px-4 py-2 bg-purple-600 rounded-lg text-sm text-white">Try again</button>
+            <div className="bg-white border border-red-200 rounded-xl p-6">
+              <p className="text-sm text-red-600">{error}</p>
+              <button onClick={load} className="btn btn-primary mt-4">Try again</button>
             </div>
           )}
 
@@ -213,11 +213,11 @@ export default function CompanyDetailPage() {
               {/* Identity header */}
               <div className="mb-6">
                 <div className="flex items-start gap-4 flex-wrap">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-600 to-violet-700 flex items-center justify-center flex-shrink-0">
                     <Building2 className="w-6 h-6 text-white" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h1 className="text-3xl font-bold text-white leading-tight">{company.name}</h1>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] leading-tight break-words">{company.name}</h1>
                     <div className="mt-1.5"><Copyable value={company.id} /></div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -238,49 +238,49 @@ export default function CompanyDetailPage() {
               </div>
 
               {/* Top strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <Coins className="w-4 h-4 text-purple-400" />
+                    <Coins className="w-4 h-4 text-violet-600" />
                     <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">Credits</p>
                   </div>
-                  <p className="text-xl font-bold text-white">{company.creditBalance?.balance ?? 0}</p>
+                  <p className="text-xl font-bold text-[hsl(var(--foreground))]">{company.creditBalance?.balance ?? 0}</p>
                 </div>
-                <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
+                <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <BadgeCheck className="w-4 h-4 text-emerald-700" />
                     <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">Subscriptions</p>
                   </div>
-                  <p className="text-xl font-bold text-white">{activeSubs}</p>
+                  <p className="text-xl font-bold text-[hsl(var(--foreground))]">{activeSubs}</p>
                 </div>
-                <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
+                <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <Users className="w-4 h-4 text-blue-400" />
+                    <Users className="w-4 h-4 text-blue-700" />
                     <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">Users</p>
                   </div>
-                  <p className="text-xl font-bold text-white">{company._count.users ?? company.users.length}</p>
+                  <p className="text-xl font-bold text-[hsl(var(--foreground))]">{company._count.users ?? company.users.length}</p>
                 </div>
-                <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
+                <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <Activity className="w-4 h-4 text-amber-400" />
+                    <Activity className="w-4 h-4 text-amber-600" />
                     <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">AI tool runs</p>
                   </div>
-                  <p className="text-xl font-bold text-white">{company._count.toolRuns ?? 0}</p>
+                  <p className="text-xl font-bold text-[hsl(var(--foreground))]">{company._count.toolRuns ?? 0}</p>
                 </div>
               </div>
 
               {company.onboardingStatus === 'rejected' && company.onboardingRejectionReason && (
-                <div className="mb-6 border border-red-900/40 bg-red-950/20 rounded-xl p-4">
-                  <p className="text-sm text-red-300 font-medium flex items-center gap-2">
+                <div className="mb-6 border border-red-200 bg-red-50 rounded-xl p-4">
+                  <p className="text-sm text-red-600 font-medium flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4" /> Rejected
                   </p>
-                  <p className="text-xs text-red-200/80 mt-1">{company.onboardingRejectionReason}</p>
+                  <p className="text-xs text-red-700 mt-1">{company.onboardingRejectionReason}</p>
                 </div>
               )}
 
               {/* Profile */}
               <Card title="Profile">
-                <div className="p-5 grid grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                   <Field label="Email" value={company.email} />
                   <Field label="Phone" value={company.phone} />
                   <Field label="Website" value={company.website} />
@@ -303,7 +303,7 @@ export default function CompanyDetailPage() {
                 title="What they can open"
                 hint="A-la-carte companies only see the workspaces they rent. Legacy companies see everything."
               >
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-2">Rented workspaces</p>
                   {company.enabledVerticals.length === 0 ? (
                     <p className="text-sm text-[hsl(var(--muted-foreground))]">
@@ -314,7 +314,7 @@ export default function CompanyDetailPage() {
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {company.enabledVerticals.map((v) => (
-                        <span key={v} className="px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-600/30 text-xs text-purple-300 font-mono">
+                        <span key={v} className="px-2.5 py-1 rounded-lg bg-violet-100 border border-violet-200 text-xs text-violet-600 font-mono">
                           {v}
                         </span>
                       ))}
@@ -324,16 +324,16 @@ export default function CompanyDetailPage() {
                   <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mt-5 mb-2">
                     Legacy per-app levels (0 locked, 1 basic, 2 subscribed, 3 premium)
                   </p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     {([
                       ['Auto blog', company.autoBlog], ['Invoice gen', company.invoiceGen],
                       ['CRM', company.crmAccess], ['Inventory', company.inventoryMgmt],
                       ['HR & payroll', company.hrPayroll], ['Email marketing', company.emailMarketing],
                       ['AI assistant', company.aiAssistant], ['Website gen', company.websiteGen],
                     ] as const).map(([label, level]) => (
-                      <div key={label} className="flex items-center justify-between bg-[#16161f] rounded-lg px-3 py-2">
+                      <div key={label} className="flex items-center justify-between bg-[hsl(var(--secondary))] rounded-lg px-3 py-2">
                         <span className="text-xs text-[hsl(var(--muted-foreground))]">{label}</span>
-                        <span className={`text-xs font-mono ${level > 0 ? 'text-emerald-400' : 'text-[#4a4a5a]'}`}>{level}</span>
+                        <span className={`text-xs font-mono ${level > 0 ? 'text-emerald-700' : 'text-[hsl(var(--muted-foreground))]'}`}>{level}</span>
                       </div>
                     ))}
                   </div>
@@ -348,7 +348,7 @@ export default function CompanyDetailPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm min-w-[900px]">
                       <thead>
-                        <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                        <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
                           <th className="py-2.5 px-4 font-semibold">Kind</th>
                           <th className="py-2.5 px-4 font-semibold">Plan</th>
                           <th className="py-2.5 px-4 font-semibold">ID</th>
@@ -361,11 +361,11 @@ export default function CompanyDetailPage() {
                       </thead>
                       <tbody>
                         {company.workspaceSubscriptions.map((s) => (
-                          <tr key={s.id} className="border-b border-[#1e1e28]">
+                          <tr key={s.id} className="border-b border-[hsl(var(--muted))]">
                             <td className="py-2.5 px-4 text-xs uppercase text-[hsl(var(--muted-foreground))]">workspace</td>
-                            <td className="py-2.5 px-4"><span className="text-white">{s.label}</span><span className="block font-mono text-xs text-purple-400">{s.verticalKey}</span></td>
+                            <td className="py-2.5 px-4"><span className="text-[hsl(var(--foreground))]">{s.label}</span><span className="block font-mono text-xs text-violet-600">{s.verticalKey}</span></td>
                             <td className="py-2.5 px-4 font-mono text-xs text-[hsl(var(--muted-foreground))]">{s.id.slice(0, 8)}</td>
-                            <td className="py-2.5 px-4 text-right text-white whitespace-nowrap">{money(s.priceMinor, s.currency)}</td>
+                            <td className="py-2.5 px-4 text-right text-[hsl(var(--foreground))] whitespace-nowrap">{money(s.priceMinor, s.currency)}</td>
                             <td className="py-2.5 px-4"><Pill text={s.status} tone={s.status === 'active' ? 'good' : 'muted'} /></td>
                             <td className="py-2.5 px-4 text-right text-[hsl(var(--muted-foreground))] whitespace-nowrap">{date(s.currentPeriodEnd)}</td>
                             <td className="py-2.5 px-4 font-mono text-xs text-[hsl(var(--muted-foreground))]">{s.orderId ? s.orderId.slice(0, 10) : '-'}</td>
@@ -373,11 +373,11 @@ export default function CompanyDetailPage() {
                           </tr>
                         ))}
                         {company.toolSubscriptions.map((s) => (
-                          <tr key={s.id} className="border-b border-[#1e1e28]">
+                          <tr key={s.id} className="border-b border-[hsl(var(--muted))]">
                             <td className="py-2.5 px-4 text-xs uppercase text-[hsl(var(--muted-foreground))]">tool</td>
-                            <td className="py-2.5 px-4"><span className="text-white">{s.label}</span><span className="block font-mono text-xs text-purple-400">{s.capabilityKey}</span></td>
+                            <td className="py-2.5 px-4"><span className="text-[hsl(var(--foreground))]">{s.label}</span><span className="block font-mono text-xs text-violet-600">{s.capabilityKey}</span></td>
                             <td className="py-2.5 px-4 font-mono text-xs text-[hsl(var(--muted-foreground))]">{s.id.slice(0, 8)}</td>
-                            <td className="py-2.5 px-4 text-right text-white whitespace-nowrap">{money(s.priceMinor, s.currency)}</td>
+                            <td className="py-2.5 px-4 text-right text-[hsl(var(--foreground))] whitespace-nowrap">{money(s.priceMinor, s.currency)}</td>
                             <td className="py-2.5 px-4"><Pill text={s.status} tone={s.status === 'active' ? 'good' : 'muted'} /></td>
                             <td className="py-2.5 px-4 text-right text-[hsl(var(--muted-foreground))] whitespace-nowrap">{date(s.currentPeriodEnd)}</td>
                             <td className="py-2.5 px-4 font-mono text-xs text-[hsl(var(--muted-foreground))]">{s.orderId ? s.orderId.slice(0, 10) : '-'}</td>
@@ -385,14 +385,14 @@ export default function CompanyDetailPage() {
                           </tr>
                         ))}
                         {company.subscriptions.map((s) => (
-                          <tr key={s.id} className="border-b border-[#1e1e28]">
+                          <tr key={s.id} className="border-b border-[hsl(var(--muted))]">
                             <td className="py-2.5 px-4 text-xs uppercase text-[hsl(var(--muted-foreground))]">legacy plan</td>
-                            <td className="py-2.5 px-4"><span className="text-white">{s.planName ?? s.plan ?? 'Plan'}</span><span className="block font-mono text-xs text-purple-400">{s.plan ?? '-'}</span></td>
+                            <td className="py-2.5 px-4"><span className="text-[hsl(var(--foreground))]">{s.planName ?? s.plan ?? 'Plan'}</span><span className="block font-mono text-xs text-violet-600">{s.plan ?? '-'}</span></td>
                             <td className="py-2.5 px-4 font-mono text-xs text-[hsl(var(--muted-foreground))]">{s.id.slice(0, 8)}</td>
-                            <td className="py-2.5 px-4 text-right text-white whitespace-nowrap">{money(Math.round((s.amount ?? 0) * 100), s.currency)}</td>
+                            <td className="py-2.5 px-4 text-right text-[hsl(var(--foreground))] whitespace-nowrap">{money(Math.round((s.amount ?? 0) * 100), s.currency)}</td>
                             <td className="py-2.5 px-4"><Pill text={s.status} tone={s.status === 'active' ? 'good' : 'muted'} /></td>
                             <td className="py-2.5 px-4 text-right text-[hsl(var(--muted-foreground))] whitespace-nowrap">{date(s.currentPeriodEnd)}</td>
-                            <td className="py-2.5 px-4 text-xs text-[#4a4a5a]">-</td>
+                            <td className="py-2.5 px-4 text-xs text-[hsl(var(--muted-foreground))]">-</td>
                             <td className="py-2.5 px-4 font-mono text-xs text-[hsl(var(--muted-foreground))]">{s.paymentId ? s.paymentId.slice(0, 10) : '-'}</td>
                           </tr>
                         ))}
@@ -404,13 +404,13 @@ export default function CompanyDetailPage() {
 
               {/* Credits */}
               <Card title="Credits" hint="Prepaid work. The ledger is append-only, so the balance can always be replayed.">
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <Coins className="w-4 h-4 text-purple-400" />
-                      <span className="text-sm text-white">Balance</span>
+                      <Coins className="w-4 h-4 text-violet-600" />
+                      <span className="text-sm text-[hsl(var(--foreground))]">Balance</span>
                     </div>
-                    <span className="text-2xl font-bold text-white">{company.creditBalance?.balance ?? 0}</span>
+                    <span className="text-2xl font-bold text-[hsl(var(--foreground))]">{company.creditBalance?.balance ?? 0}</span>
                   </div>
 
                   {company.creditPurchases.length > 0 && (
@@ -418,14 +418,14 @@ export default function CompanyDetailPage() {
                       <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-2">Top-ups</p>
                       <div className="space-y-1.5 mb-5">
                         {company.creditPurchases.map((p) => (
-                          <div key={p.id} className="flex items-center justify-between bg-[#16161f] rounded-lg px-3 py-2">
+                          <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 bg-[hsl(var(--secondary))] rounded-lg px-3 py-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <CreditCard className="w-3.5 h-3.5 text-[hsl(var(--muted-foreground))] flex-shrink-0" />
-                              <span className="text-xs text-white">{p.credits.toLocaleString('en-IN')} credits</span>
+                              <span className="text-xs text-[hsl(var(--foreground))]">{p.credits.toLocaleString('en-IN')} credits</span>
                               <span className="text-xs text-[hsl(var(--muted-foreground))]">{money(p.amountMinor, p.currency)}</span>
                             </div>
                             <div className="flex items-center gap-3 flex-shrink-0">
-                              <span className="font-mono text-[10px] text-[hsl(var(--muted-foreground))]" title={p.orderId}>{p.orderId.slice(0, 12)}</span>
+                              <span className="hidden sm:inline font-mono text-[10px] text-[hsl(var(--muted-foreground))]" title={p.orderId}>{p.orderId.slice(0, 12)}</span>
                               <Pill text={p.status} tone={p.status === 'paid' ? 'good' : 'muted'} />
                             </div>
                           </div>
@@ -438,15 +438,15 @@ export default function CompanyDetailPage() {
                   {company.creditTransactions.length === 0 ? (
                     <p className="text-sm text-[hsl(var(--muted-foreground))]">No credit movements yet.</p>
                   ) : (
-                    <div className="max-h-64 overflow-y-auto divide-y divide-[#1e1e28]">
+                    <div className="max-h-64 overflow-y-auto divide-y divide-[hsl(var(--muted))]">
                       {company.creditTransactions.map((t) => (
-                        <div key={t.id} className="flex items-center justify-between py-2">
+                        <div key={t.id} className="flex items-center justify-between gap-3 py-2">
                           <div className="min-w-0">
-                            <p className="text-xs text-white truncate">{t.description ?? t.type}</p>
+                            <p className="text-xs text-[hsl(var(--foreground))] truncate">{t.description ?? t.type}</p>
                             <p className="text-[10px] text-[hsl(var(--muted-foreground))]">{date(t.createdAt)}</p>
                           </div>
                           <div className="flex items-center gap-4 flex-shrink-0">
-                            <span className={`text-xs font-mono ${t.amount >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                            <span className={`text-xs font-mono ${t.amount >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                               {t.amount >= 0 ? '+' : ''}{t.amount}
                             </span>
                             <span className="text-[10px] text-[hsl(var(--muted-foreground))] w-16 text-right">→ {t.balanceAfter}</span>
@@ -460,9 +460,10 @@ export default function CompanyDetailPage() {
 
               {/* Users */}
               <Card title="Users" hint="People who log in. None of them is billed - the company is.">
-                <table className="w-full text-sm">
+                <div className="overflow-x-auto">
+                <table className="w-full text-sm min-w-[640px]">
                   <thead>
-                    <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                    <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
                       <th className="py-2.5 px-5 font-semibold">Name</th>
                       <th className="py-2.5 px-5 font-semibold">Email</th>
                       <th className="py-2.5 px-5 font-semibold">Role</th>
@@ -475,8 +476,8 @@ export default function CompanyDetailPage() {
                       <tr><td colSpan={5} className="py-4 px-5 text-sm text-[hsl(var(--muted-foreground))]">No users.</td></tr>
                     )}
                     {company.users.map((u) => (
-                      <tr key={u.id} className="border-b border-[#1e1e28] last:border-0">
-                        <td className="py-2.5 px-5 text-white">{u.name}</td>
+                      <tr key={u.id} className="border-b border-[hsl(var(--muted))] last:border-0">
+                        <td className="py-2.5 px-5 text-[hsl(var(--foreground))]">{u.name}</td>
                         <td className="py-2.5 px-5 text-[hsl(var(--muted-foreground))]">{u.email}</td>
                         <td className="py-2.5 px-5 text-xs uppercase text-[hsl(var(--muted-foreground))]">{u.role}</td>
                         <td className="py-2.5 px-5">
@@ -487,15 +488,16 @@ export default function CompanyDetailPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </Card>
 
               {/* Usage */}
               <Card title="Usage" hint="What they actually do inside the product. Zero here plus an active subscription means churn risk.">
-                <div className="p-5 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                <div className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
                   {Object.entries(USAGE_LABELS).map(([key, label]) => (
-                    <div key={key} className="bg-[#16161f] rounded-lg px-3 py-2.5">
+                    <div key={key} className="bg-[hsl(var(--secondary))] rounded-lg px-3 py-2.5">
                       <p className="text-[10px] uppercase tracking-wider text-[hsl(var(--muted-foreground))]">{label}</p>
-                      <p className={`text-lg font-bold ${(company._count[key] ?? 0) > 0 ? 'text-white' : 'text-[#4a4a5a]'}`}>
+                      <p className={`text-lg font-bold ${(company._count[key] ?? 0) > 0 ? 'text-[hsl(var(--foreground))]' : 'text-[hsl(var(--muted-foreground))]'}`}>
                         {company._count[key] ?? 0}
                       </p>
                     </div>
@@ -508,13 +510,13 @@ export default function CompanyDetailPage() {
                 {company.documents.length === 0 ? (
                   <p className="p-5 text-sm text-[hsl(var(--muted-foreground))]">No documents uploaded.</p>
                 ) : (
-                  <div className="divide-y divide-[#1e1e28]">
+                  <div className="divide-y divide-[hsl(var(--muted))]">
                     {company.documents.map((d) => (
-                      <div key={d.id} className="flex items-center justify-between px-5 py-2.5">
+                      <div key={d.id} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5">
                         <div className="flex items-center gap-3 min-w-0">
                           <FileText className="w-4 h-4 text-[hsl(var(--muted-foreground))] flex-shrink-0" />
                           <div className="min-w-0">
-                            <p className="text-sm text-white truncate">{d.name}</p>
+                            <p className="text-sm text-[hsl(var(--foreground))] truncate">{d.name}</p>
                             <p className="text-[10px] text-[hsl(var(--muted-foreground))]">
                               {d.category ?? d.type ?? 'uncategorised'} · {date(d.createdAt)}
                             </p>

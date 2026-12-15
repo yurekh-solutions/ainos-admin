@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ShieldCheck, Building2, FileText, Clock, CheckCircle2, XCircle,
+  History, ClipboardCheck, Building2, FileText, Clock, CheckCircle2, XCircle,
   Eye, ChevronRight, Search, Filter, Users,
   ArrowLeft, ExternalLink, RefreshCw, Mail, Phone, Globe, MapPin,
   Calendar, Hash, UserCircle, Ban, X, Download, Loader2, Menu, AlertCircle
@@ -130,7 +130,7 @@ function DocumentPreviewModal({ doc, onClose }: { doc: DocumentRecord; onClose: 
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.96, opacity: 0, y: 12 }}
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-        className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl shadow-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden"
+        className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl shadow-xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -206,7 +206,7 @@ function DocumentPreviewModal({ doc, onClose }: { doc: DocumentRecord; onClose: 
                 href={fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-[#4c1d95] to-[#6d28d9] shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                className="btn btn-primary mt-5"
               >
                 <Download className="w-4 h-4" />
                 Open File
@@ -377,21 +377,23 @@ export default function AdminOnboardingPage() {
     const StatusIcon = statusConf.icon;
 
     return (
-      <div className="min-h-screen bg-[#0a0a0f] text-[hsl(var(--foreground))]">
+      <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
         <Sidebar user={user} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <div className="lg:ml-64">
         {/* Header */}
         <div className="border-b border-[hsl(var(--border))] bg-[hsl(var(--card))/0.8] backdrop-blur-xl sticky top-0 z-30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center gap-3 sm:gap-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl hover:bg-[hsl(var(--muted))] transition-colors"
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 rounded-xl hover:bg-[hsl(var(--muted))] transition-colors shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
               onClick={() => { setSelectedCompany(null); setDocuments([]); setAudits([]); }}
-              className="p-2 rounded-xl hover:bg-[hsl(var(--muted))] transition-colors"
+              aria-label="Back to approvals list"
+              className="p-2 rounded-xl hover:bg-[hsl(var(--muted))] transition-colors shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -407,7 +409,7 @@ export default function AdminOnboardingPage() {
                 {selectedCompany.companyType} · {selectedCompany.country}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex w-full sm:w-auto items-center gap-2 sm:flex-shrink-0">
               {selectedCompany.onboardingStatus !== 'approved' && (
                 <button
                   onClick={() => {
@@ -417,7 +419,7 @@ export default function AdminOnboardingPage() {
                     handleAction(selectedCompany.id, 'approve');
                   }}
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 shadow-sm"
+                  className="btn btn-success flex-1 sm:flex-none"
                 >
                   <CheckCircle2 className="w-4 h-4" /> Approve
                 </button>
@@ -426,7 +428,7 @@ export default function AdminOnboardingPage() {
                 <button
                   onClick={() => handleAction(selectedCompany.id, 'reject')}
                   disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+                  className="btn btn-danger-soft flex-1 sm:flex-none"
                 >
                   <XCircle className="w-4 h-4" /> Reject
                 </button>
@@ -435,7 +437,7 @@ export default function AdminOnboardingPage() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           {detailLoading ? (
             <div className="flex items-center justify-center py-20">
               <Loader2 className="w-8 h-8 animate-spin text-[hsl(var(--muted-foreground))]" />
@@ -555,14 +557,14 @@ export default function AdminOnboardingPage() {
               <div className="lg:col-span-2 space-y-5">
                 {/* Documents */}
                 <div className="glass-card rounded-2xl overflow-hidden">
-                  <div className="p-5 sm:p-6 border-b border-[hsl(var(--border))] flex items-center justify-between gap-3">
+                  <div className="p-4 sm:p-6 border-b border-[hsl(var(--border))] flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-xs font-medium text-[hsl(var(--muted-foreground))] uppercase tracking-widest flex items-center gap-2">
                       <FileText className="w-4 h-4" /> Documents ({documents.length})
                     </h3>
                     <button
                       onClick={() => handleDocAction(selectedCompany.id, documents.filter(d => d.verificationStatus === 'pending').map(d => d.id), 'approve')}
                       disabled={actionLoading || !documents.some(d => d.verificationStatus === 'pending')}
-                      className="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 text-xs font-medium hover:bg-emerald-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="btn btn-success-soft whitespace-nowrap"
                     >
                       Approve All Pending
                     </button>
@@ -571,7 +573,7 @@ export default function AdminOnboardingPage() {
                     {documents.length === 0 ? (
                       <div className="p-10 text-center">
                         <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto mb-4">
-                          <FileText className="w-8 h-8 text-amber-500" />
+                          <FileText className="w-8 h-8 text-amber-600" />
                         </div>
                         <p className="text-sm font-medium text-amber-800">No documents uploaded</p>
                         <p className="text-xs text-amber-600 mt-1 font-light">This company was approved without any document verification. Ask the company to upload documents from their dashboard.</p>
@@ -580,7 +582,7 @@ export default function AdminOnboardingPage() {
                       documents.map(doc => {
                         const docConf = DOC_STATUS_CONFIG[doc.verificationStatus || 'pending'] || DOC_STATUS_CONFIG.pending;
                         return (
-                          <div key={doc.id} className="p-4 sm:px-6 flex items-center gap-4 hover:bg-[hsl(var(--muted)/0.4)] transition-colors">
+                          <div key={doc.id} className="p-4 sm:px-6 flex flex-wrap items-center gap-3 sm:gap-4 hover:bg-[hsl(var(--muted)/0.4)] transition-colors">
                             {/* Thumbnail — click to preview */}
                             <button
                               onClick={() => setPreviewDoc(doc)}
@@ -595,7 +597,7 @@ export default function AdminOnboardingPage() {
                             </button>
 
                             {/* Info */}
-                            <div className="flex-1 min-w-0">
+                            <div className="flex-1 min-w-[140px]">
                               <p className="text-sm font-medium truncate">{doc.name}</p>
                               <div className="flex items-center gap-2.5 mt-1 flex-wrap">
                                 {doc.category && (
@@ -614,7 +616,7 @@ export default function AdminOnboardingPage() {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
                               <button
                                 onClick={() => setPreviewDoc(doc)}
                                 className="p-2 rounded-xl hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
@@ -665,13 +667,13 @@ export default function AdminOnboardingPage() {
                 <div className="glass-card rounded-2xl overflow-hidden">
                   <div className="p-5 sm:px-6 py-4 border-b border-[hsl(var(--border))]">
                     <h3 className="text-xs font-medium text-[hsl(var(--muted-foreground))] uppercase tracking-widest flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4" /> Audit Trail
+                      <History className="w-4 h-4" /> Audit Trail
                     </h3>
                   </div>
                   <div className="divide-y divide-[hsl(var(--border))]">
                     {audits.length === 0 ? (
                       <div className="p-10 text-center">
-                        <ShieldCheck className="w-8 h-8 text-[hsl(var(--muted-foreground))] mx-auto mb-3 opacity-50" />
+                        <History className="w-8 h-8 text-[hsl(var(--muted-foreground))] mx-auto mb-3 opacity-50" />
                         <p className="text-sm text-[hsl(var(--muted-foreground))] font-light">No audit entries yet</p>
                       </div>
                     ) : (
@@ -719,7 +721,7 @@ export default function AdminOnboardingPage() {
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
-                className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl p-6 w-full max-w-md shadow-2xl"
+                className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl p-6 w-full max-w-md shadow-xl"
                 onClick={e => e.stopPropagation()}
               >
                 <h3 className="text-lg font-medium mb-1">Rejection Reason</h3>
@@ -736,7 +738,7 @@ export default function AdminOnboardingPage() {
                 <div className="flex gap-3 mt-5">
                   <button
                     onClick={() => setShowRejectModal(false)}
-                    className="flex-1 px-4 py-2.5 rounded-xl border border-[hsl(var(--border))] text-sm font-medium hover:bg-[hsl(var(--muted))] transition-colors"
+                    className="btn btn-secondary flex-1"
                   >
                     Cancel
                   </button>
@@ -745,7 +747,7 @@ export default function AdminOnboardingPage() {
                       if (selectedCompany) handleAction(selectedCompany.id, 'reject');
                     }}
                     disabled={!rejectReason.trim() || actionLoading}
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors disabled:opacity-50 shadow-sm"
+                    className="btn btn-danger flex-1"
                   >
                     Confirm Reject
                   </button>
@@ -760,27 +762,28 @@ export default function AdminOnboardingPage() {
 
   // List view
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-[hsl(var(--foreground))]">
+    <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
       <Sidebar user={user} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:ml-64">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-medium tracking-tight flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#4c1d95] to-[#6d28d9] flex items-center justify-center shadow-md">
-                <ShieldCheck className="w-5 h-5 text-white" />
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 sm:mb-8">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-medium tracking-tight flex flex-wrap items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#5b21b6] flex items-center justify-center shadow-md flex-shrink-0">
+                <ClipboardCheck className="w-5 h-5 text-white" />
               </div>
               Onboarding & Verification
             </h1>
-            <p className="text-[hsl(var(--muted-foreground))] mt-2 font-light">
+            <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))] mt-2 font-light">
               Review company registrations and verify documents
             </p>
           </div>
           <button
             onClick={() => fetchCompanies()}
-            className="p-2.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:bg-[hsl(var(--muted))] transition-colors"
+            className="btn btn-secondary btn-icon"
             title="Refresh list"
+            aria-label="Refresh list"
           >
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -839,10 +842,10 @@ export default function AdminOnboardingPage() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.03, duration: 0.25 }}
-                  className="glass-card rounded-2xl p-5 cursor-pointer"
+                  className="glass-card rounded-2xl p-4 sm:p-5 cursor-pointer"
                   onClick={() => fetchCompanyDetail(company.id)}
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 sm:gap-4">
                     <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#4c1d95]/10 to-[#6d28d9]/10 border border-[hsl(var(--primary)/0.15)] flex items-center justify-center flex-shrink-0">
                       <Building2 className="w-6 h-6 text-[hsl(var(--primary))]" />
                     </div>
@@ -856,8 +859,8 @@ export default function AdminOnboardingPage() {
                       </div>
                       <div className="flex items-center gap-4 mt-1 text-xs text-[hsl(var(--muted-foreground))] font-light flex-wrap">
                         {company.email && (
-                          <span className="flex items-center gap-1.5">
-                            <Mail className="w-3 h-3" />{company.email}
+                          <span className="flex items-center gap-1.5 min-w-0 max-w-full">
+                            <Mail className="w-3 h-3 flex-shrink-0" /><span className="break-all">{company.email}</span>
                           </span>
                         )}
                         {company.companyType && <span>{company.companyType}</span>}
@@ -879,6 +882,7 @@ export default function AdminOnboardingPage() {
                       </div>
                       <ChevronRight className="w-5 h-5 text-[hsl(var(--muted-foreground))]" />
                     </div>
+                    <ChevronRight className="sm:hidden w-5 h-5 text-[hsl(var(--muted-foreground))] flex-shrink-0" />
                   </div>
                 </motion.div>
               );

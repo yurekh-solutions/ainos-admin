@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Calendar, ChevronDown } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 
 interface PerformanceChartProps {
   data?: number[];
@@ -17,7 +17,7 @@ export default function PerformanceChart({
   // Use real data if available, otherwise fallback to empty arrays
   const currentMonthData = data.length > 0 ? data : Array(30).fill(0);
   const prevMonthData = lastMonthData.length > 0 ? lastMonthData : Array(30).fill(0);
-  const [dateRange, setDateRange] = useState('This month');
+  const [dateRange] = useState('This month');
 
   const max = Math.max(...currentMonthData, ...prevMonthData, 1);
   const width = 800;
@@ -33,30 +33,27 @@ export default function PerformanceChart({
   const currentArea = `M ${currentPath} L ${getX(currentMonthData.length - 1)},${height - padding} L ${getX(0)},${height - padding} Z`;
 
   return (
-    <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-2xl p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-2xl p-4 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-white">Company Registrations</h3>
+          <h3 className="text-lg font-semibold text-[hsl(var(--foreground))]">Company Registrations</h3>
           <p className="text-sm text-[hsl(var(--muted-foreground))] mt-1">
             A clearer picture of your growing pipeline.
           </p>
         </div>
-        <div className="relative">
-          <button className="flex items-center gap-2 px-4 py-2 bg-[#0f0f1a] border border-[#2a2a35] rounded-lg text-sm text-white hover:bg-[#2a2a35] transition-colors">
-            <Calendar className="w-4 h-4" />
-            <span>{dateRange}</span>
-            <ChevronDown className="w-4 h-4" />
-          </button>
+        <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 sm:px-4 sm:py-2 bg-white border border-[hsl(var(--border))] rounded-xl text-xs sm:text-sm text-[hsl(var(--foreground))] shrink-0">
+          <Calendar className="w-4 h-4" />
+          <span>{dateRange}</span>
         </div>
       </div>
 
-      <div className="flex items-center gap-6 mb-4">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-6 mb-4">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+          <div className="w-3 h-3 rounded-full bg-violet-600"></div>
           <span className="text-sm text-[hsl(var(--muted-foreground))]">This month</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-purple-500/30 border border-purple-500/50"></div>
+          <div className="w-3 h-3 rounded-full bg-violet-200 border border-violet-200"></div>
           <span className="text-sm text-[hsl(var(--muted-foreground))]">Last month</span>
         </div>
       </div>
@@ -80,7 +77,7 @@ export default function PerformanceChart({
                 y1={y}
                 x2={width - padding}
                 y2={y}
-                stroke="#2a2a35"
+                stroke="hsl(var(--border))"
                 strokeWidth="1"
                 strokeDasharray="4 4"
               />
@@ -125,8 +122,8 @@ export default function PerformanceChart({
         </svg>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 text-sm text-purple-400">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="mt-4 flex items-start gap-2 text-xs sm:text-sm text-violet-600">
+        <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
         </svg>
         <span>Your pipeline is picking up. Technology inquiries lead growth this month.</span>

@@ -30,7 +30,16 @@ export async function GET(request: NextRequest) {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: {
+        // Only the columns the two tables actually render. Returning whole rows
+        // pulled the uploaded_docs and capability_access JSON blobs with every
+        // company, which made this payload megabytes and took ~10s.
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          companyType: true,
+          onboardingStatus: true,
+          createdAt: true,
           _count: {
             select: {
               documents: true,

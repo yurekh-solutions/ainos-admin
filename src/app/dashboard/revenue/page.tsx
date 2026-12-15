@@ -107,16 +107,16 @@ function Metric({
   tone?: 'default' | 'warn';
 }) {
   return (
-    <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-5">
+    <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-5">
       <div className="flex items-start justify-between mb-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
           {label}
         </p>
-        <span className={tone === 'warn' ? 'text-amber-400' : 'text-purple-400'}>{icon}</span>
+        <span className={tone === 'warn' ? 'text-amber-600' : 'text-violet-600'}>{icon}</span>
       </div>
-      <p className="text-2xl font-bold text-white leading-tight">{value}</p>
+      <p className="text-2xl font-bold text-[hsl(var(--foreground))] leading-tight">{value}</p>
       {sub && (
-        <p className={`text-xs mt-1.5 ${tone === 'warn' ? 'text-amber-400/80' : 'text-[hsl(var(--muted-foreground))]'}`}>
+        <p className={`text-xs mt-1.5 ${tone === 'warn' ? 'text-amber-600' : 'text-[hsl(var(--muted-foreground))]'}`}>
           {sub}
         </p>
       )}
@@ -136,10 +136,10 @@ function Section({
   return (
     <section className="mb-8">
       <div className="mb-3">
-        <h2 className="text-sm font-semibold text-white uppercase tracking-wider">{title}</h2>
+        <h2 className="text-sm font-semibold text-[hsl(var(--foreground))] uppercase tracking-wider">{title}</h2>
         {hint && <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1">{hint}</p>}
       </div>
-      <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl overflow-hidden">
+      <div className="bg-white border border-[hsl(var(--border))] rounded-xl overflow-hidden">
         {children}
       </div>
     </section>
@@ -190,7 +190,7 @@ export default function RevenuePage() {
       return (
         <div className="flex items-center justify-center py-24">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-purple-500" />
+            <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-violet-400" />
             <p className="mt-4 text-sm text-[hsl(var(--muted-foreground))]">Reading the ledger...</p>
           </div>
         </div>
@@ -199,11 +199,11 @@ export default function RevenuePage() {
 
     if (error || !data) {
       return (
-        <div className="bg-[#12121a] border border-red-900/40 rounded-xl p-6">
-          <p className="text-sm text-red-400">{error ?? 'No data.'}</p>
+        <div className="bg-white border border-red-200 rounded-xl p-6">
+          <p className="text-sm text-red-600">{error ?? 'No data.'}</p>
           <button
             onClick={load}
-            className="mt-4 px-4 py-2 bg-purple-600 rounded-lg text-sm text-white hover:bg-purple-700"
+            className="btn btn-primary mt-4"
           >
             Try again
           </button>
@@ -242,16 +242,16 @@ export default function RevenuePage() {
         </div>
 
         {(data.counts.lapsed > 0 || data.counts.pendingPurchases > 0) && (
-          <div className="mb-8 border border-amber-900/40 bg-amber-950/20 rounded-xl p-4">
-            <p className="text-sm text-amber-300 font-medium">Needs a look</p>
+          <div className="mb-8 border border-amber-200 bg-amber-50 rounded-xl p-4">
+            <p className="text-sm text-amber-600 font-medium">Needs a look</p>
             {data.counts.lapsed > 0 && (
-              <p className="text-xs text-amber-200/80 mt-1">
+              <p className="text-xs text-amber-700 mt-1">
                 {data.counts.lapsed} subscription{data.counts.lapsed === 1 ? '' : 's'} still
                 marked active whose paid period has passed. Access is open, money is not coming.
               </p>
             )}
             {data.counts.pendingPurchases > 0 && (
-              <p className="text-xs text-amber-200/80 mt-1">
+              <p className="text-xs text-amber-700 mt-1">
                 {data.counts.pendingPurchases} credit top-up
                 {data.counts.pendingPurchases === 1 ? '' : 's'} created but never paid - abandoned
                 checkouts, and deliberately excluded from revenue.
@@ -269,10 +269,11 @@ export default function RevenuePage() {
               No active workspace subscriptions yet.
             </p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
-                  <th className="py-3 px-5 font-semibold">Workspace</th>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[640px]">
+                <thead>
+                  <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                    <th className="py-3 px-5 font-semibold">Workspace</th>
                   <th className="py-3 px-5 font-semibold">Plan key</th>
                   <th className="py-3 px-5 font-semibold text-right">Customers</th>
                   <th className="py-3 px-5 font-semibold text-right">Seats</th>
@@ -281,16 +282,17 @@ export default function RevenuePage() {
               </thead>
               <tbody>
                 {data.workspaceBreakdown.map((row) => (
-                  <tr key={row.verticalKey} className="border-b border-[#1e1e28] last:border-0">
-                    <td className="py-3 px-5 text-white">{row.label}</td>
-                    <td className="py-3 px-5 font-mono text-xs text-purple-400">{row.verticalKey}</td>
-                    <td className="py-3 px-5 text-right text-white">{row.subs}</td>
+                  <tr key={row.verticalKey} className="border-b border-[hsl(var(--muted))] last:border-0">
+                    <td className="py-3 px-5 text-[hsl(var(--foreground))]">{row.label}</td>
+                    <td className="py-3 px-5 font-mono text-xs text-violet-600">{row.verticalKey}</td>
+                    <td className="py-3 px-5 text-right text-[hsl(var(--foreground))]">{row.subs}</td>
                     <td className="py-3 px-5 text-right text-[hsl(var(--muted-foreground))]">{row.seats}</td>
-                    <td className="py-3 px-5 text-right text-white font-medium">{formatMoney(row.mrr)}</td>
+                    <td className="py-3 px-5 text-right text-[hsl(var(--foreground))] font-medium">{formatMoney(row.mrr)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </Section>
 
@@ -303,9 +305,10 @@ export default function RevenuePage() {
               Nothing renews this week.
             </p>
           ) : (
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[680px]">
               <thead>
-                <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
                   <th className="py-3 px-5 font-semibold">Company</th>
                   <th className="py-3 px-5 font-semibold">What</th>
                   <th className="py-3 px-5 font-semibold">Type</th>
@@ -315,11 +318,11 @@ export default function RevenuePage() {
               </thead>
               <tbody>
                 {data.renewals.map((row) => (
-                  <tr key={row.subscriptionId} className="border-b border-[#1e1e28] last:border-0">
+                  <tr key={row.subscriptionId} className="border-b border-[hsl(var(--muted))] last:border-0">
                     <td className="py-3 px-5">
                       <Link
                         href={`/dashboard/companies/${row.companyId}`}
-                        className="text-white hover:text-purple-400"
+                        className="text-[hsl(var(--foreground))] hover:text-violet-600"
                       >
                         {row.companyName}
                       </Link>
@@ -328,14 +331,15 @@ export default function RevenuePage() {
                     <td className="py-3 px-5 text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
                       {row.kind}
                     </td>
-                    <td className="py-3 px-5 text-right text-white">
+                    <td className="py-3 px-5 text-right text-[hsl(var(--foreground))]">
                       {formatOne(row.priceMinor, row.currency)}
                     </td>
-                    <td className="py-3 px-5 text-right text-amber-400">{formatDate(row.periodEnd)}</td>
+                    <td className="py-3 px-5 text-right text-amber-600">{formatDate(row.periodEnd)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </Section>
 
@@ -348,15 +352,15 @@ export default function RevenuePage() {
               Every approved company has at least one active subscription.
             </p>
           ) : (
-            <div className="divide-y divide-[#1e1e28]">
+            <div className="divide-y divide-[hsl(var(--muted))]">
               {data.unpaid.map((row) => (
-                <div key={row.companyId} className="flex items-center justify-between px-5 py-3">
+                <div key={row.companyId} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <Building2 className="w-4 h-4 text-[hsl(var(--muted-foreground))] flex-shrink-0" />
                     <div className="min-w-0">
                       <Link
                         href={`/dashboard/companies/${row.companyId}`}
-                        className="text-sm text-white hover:text-purple-400 truncate block"
+                        className="text-sm text-[hsl(var(--foreground))] hover:text-violet-600 truncate block"
                       >
                         {row.companyName}
                       </Link>
@@ -368,7 +372,7 @@ export default function RevenuePage() {
                   </div>
                   <Link
                     href={`/dashboard/companies/${row.companyId}`}
-                    className="flex items-center gap-1 text-xs text-purple-400 hover:text-purple-300 flex-shrink-0"
+                    className="flex items-center gap-1 text-xs text-violet-600 hover:text-violet-600 flex-shrink-0"
                   >
                     Open <ArrowUpRight className="w-3 h-3" />
                   </Link>
@@ -382,11 +386,12 @@ export default function RevenuePage() {
           {data.recentPurchases.length === 0 ? (
             <p className="p-6 text-sm text-[hsl(var(--muted-foreground))]">No credit purchases yet.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
-                  <th className="py-3 px-5 font-semibold">Company</th>
-                  <th className="py-3 px-5 font-semibold text-right">Credits</th>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[620px]">
+                <thead>
+                  <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                    <th className="py-3 px-5 font-semibold">Company</th>
+                    <th className="py-3 px-5 font-semibold text-right">Credits</th>
                   <th className="py-3 px-5 font-semibold text-right">Amount</th>
                   <th className="py-3 px-5 font-semibold">Status</th>
                   <th className="py-3 px-5 font-semibold text-right">Settled</th>
@@ -394,27 +399,27 @@ export default function RevenuePage() {
               </thead>
               <tbody>
                 {data.recentPurchases.map((row) => (
-                  <tr key={row.id} className="border-b border-[#1e1e28] last:border-0">
+                  <tr key={row.id} className="border-b border-[hsl(var(--muted))] last:border-0">
                     <td className="py-3 px-5">
                       <Link
                         href={`/dashboard/companies/${row.companyId}`}
-                        className="text-white hover:text-purple-400"
+                        className="text-[hsl(var(--foreground))] hover:text-violet-600"
                       >
                         {row.companyName}
                       </Link>
                     </td>
-                    <td className="py-3 px-5 text-right text-white">
+                    <td className="py-3 px-5 text-right text-[hsl(var(--foreground))]">
                       {row.credits.toLocaleString('en-IN')}
                     </td>
-                    <td className="py-3 px-5 text-right text-white">
+                    <td className="py-3 px-5 text-right text-[hsl(var(--foreground))]">
                       {formatOne(row.amountMinor, row.currency)}
                     </td>
                     <td className="py-3 px-5">
                       <span
                         className={`text-xs px-2 py-0.5 rounded-full ${
                           row.status === 'paid'
-                            ? 'bg-emerald-900/30 text-emerald-400'
-                            : 'bg-[#1e1e28] text-[hsl(var(--muted-foreground))]'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'
                         }`}
                       >
                         {row.status}
@@ -427,10 +432,11 @@ export default function RevenuePage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </Section>
 
-        <p className="text-xs text-[hsl(var(--muted-foreground))] flex items-center gap-2">
+        <p className="text-xs text-[hsl(var(--muted-foreground))] flex items-start sm:items-center gap-2">
           <Receipt className="w-3.5 h-3.5" />
           Read from workspace_subscriptions, tool_subscriptions, credit_purchases and credit_balances.
           Calculated {new Date(data.generatedAt).toLocaleTimeString('en-IN')}.
@@ -440,7 +446,7 @@ export default function RevenuePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar
         user={user}
         pendingCount={0}
@@ -454,12 +460,12 @@ export default function RevenuePage() {
           subtitle="Platform"
           onMenuToggle={() => setSidebarOpen(true)}
         />
-        <main className="p-6 max-w-[1600px]">
-          <div className="mb-8">
-            <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">
+        <main className="p-4 sm:p-6 max-w-[1600px]">
+          <div className="mb-6 sm:mb-8">
+            <p className="text-xs font-semibold text-violet-600 uppercase tracking-wider mb-2">
               Who pays, and how much
             </p>
-            <h1 className="text-3xl font-bold text-white mb-2">Revenue</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-2">Revenue</h1>
             <p className="text-sm text-[hsl(var(--muted-foreground))] max-w-2xl">
               A company pays for rooms (workspace subscriptions) and for electricity (credits).
               Rupee and dollar amounts are kept apart on purpose - the two price menus are set

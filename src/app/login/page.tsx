@@ -2,11 +2,17 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Mail, Lock, AlertCircle } from 'lucide-react';
+import { Mail, Lock, AlertCircle } from 'lucide-react';
+import Image from 'next/image';
+
+// Local builds (.env.local) start with the operator credentials already in the
+// fields, so signing in is one click. The flag is absent from the deployed
+// environment, so the public console never prefills or reveals a password.
+const DEV_MODE = process.env.NEXT_PUBLIC_DEV_CREDENTIALS === 'true';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(DEV_MODE ? (process.env.NEXT_PUBLIC_DEV_EMAIL ?? '') : '');
+  const [password, setPassword] = useState(DEV_MODE ? (process.env.NEXT_PUBLIC_DEV_PASSWORD ?? '') : '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -38,22 +44,22 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0a0a1a] via-[#12121f] to-[#0f0f1a] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[hsl(var(--background))] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 mb-4">
-            <Shield className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-violet-100 ring-1 ring-violet-200 mb-4">
+            <Image src="/ainos-alpha.png" alt="AINOS" width={34} height={34} className="object-contain" />
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">AINOS Admin</h1>
-          <p className="text-[hsl(var(--muted-foreground))]">Sign in to access the admin panel</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-2">AINOS</h1>
+          <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))]">Admin console - sign in to manage the platform</p>
         </div>
 
-        <div className="bg-[hsl(var(--card))] rounded-2xl shadow-xl border border-[hsl(var(--border))] p-8">
+        <div className="bg-[hsl(var(--card))] rounded-2xl shadow-xl border border-[hsl(var(--border))] p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
-              <div className="bg-red-950/50 border border-red-900 rounded-lg p-4 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-red-300">{error}</p>
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-red-600">{error}</p>
               </div>
             )}
 
@@ -68,7 +74,7 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 border border-[hsl(var(--border))] bg-[hsl(var(--background))] rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))]"
+                  className="w-full pl-11 pr-4 py-3 border border-[hsl(var(--border))] bg-[hsl(var(--background))] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6] transition-all text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))]"
                   placeholder="admin@ainos.io"
                   required
                 />
@@ -86,7 +92,7 @@ export default function LoginPage() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 border border-[hsl(var(--border))] bg-[hsl(var(--background))] rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))]"
+                  className="w-full pl-11 pr-4 py-3 border border-[hsl(var(--border))] bg-[hsl(var(--background))] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6] transition-all text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))]"
                   placeholder="Enter your password"
                   required
                 />
@@ -96,7 +102,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn btn-primary w-full py-3 text-base"
             >
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
@@ -108,15 +114,15 @@ export default function LoginPage() {
               is git-ignored and absent from the deployed environment, so the
               console never ships its own login details. */}
           {process.env.NEXT_PUBLIC_DEV_CREDENTIALS === 'true' && (
-            <div className="mt-6 p-4 bg-purple-950/30 border border-purple-800/40 rounded-lg">
-              <p className="text-xs font-semibold text-purple-300 mb-2">Dev Credentials</p>
-              <div className="space-y-1 text-xs text-purple-200/80">
+            <div className="mt-6 p-4 bg-violet-100 border border-violet-200 rounded-lg">
+              <p className="text-xs font-semibold text-violet-600 mb-2">Dev Credentials</p>
+              <div className="space-y-1 text-xs text-[hsl(var(--muted-foreground))]">
                 <p>
-                  <span className="text-purple-400">Email:</span>{' '}
+                  <span className="text-violet-600">Email:</span>{' '}
                   {process.env.NEXT_PUBLIC_DEV_EMAIL}
                 </p>
                 <p>
-                  <span className="text-purple-400">Password:</span>{' '}
+                  <span className="text-violet-600">Password:</span>{' '}
                   {process.env.NEXT_PUBLIC_DEV_PASSWORD}
                 </p>
               </div>

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Zap, Search, Plus, Pencil, Trash2, X, Loader2, Check,
+  Wrench, Search, Plus, Pencil, Trash2, X, Loader2, Check,
   Power, Coins, AlertCircle, RefreshCw,
 } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
@@ -254,18 +254,18 @@ export default function AdminToolsPage() {
   const categories = ['all', ...Array.from(new Set(tools.map(t => t.category).filter(Boolean) as string[]))];
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar user={user} pendingCount={stats?.pendingApprovals || 0} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="lg:ml-64">
         <TopBar user={user} title="Tools" subtitle="Platform" onMenuToggle={() => setSidebarOpen(true)} />
 
-        <main className="p-6 max-w-[1600px]">
+        <main className="p-4 sm:p-6 max-w-[1600px]">
           {toast && (
-            <div className={`fixed top-4 right-4 z-[60] flex items-center gap-2 px-4 py-3 rounded-lg border text-sm shadow-lg ${
+            <div className={`fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-[60] flex items-center gap-2 px-4 py-3 rounded-xl border text-sm shadow-lg max-w-[calc(100vw-2rem)] ${
               toast.type === 'error'
-                ? 'bg-red-950/90 border-red-800 text-red-200'
-                : 'bg-green-950/90 border-green-800 text-green-200'
+                ? 'bg-red-50 border-red-200 text-red-700'
+                : 'bg-green-50 border-green-200 text-green-700'
             }`}>
               {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <Check className="w-4 h-4" />}
               {toast.msg}
@@ -273,17 +273,17 @@ export default function AdminToolsPage() {
           )}
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
-            <div>
-              <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">Tool catalogue</p>
-              <h1 className="text-3xl font-bold text-white mb-2">Tools management</h1>
-              <p className="text-[hsl(var(--muted-foreground))]">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 sm:mb-8">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-violet-600 uppercase tracking-wider mb-2">Tool catalogue</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-2">Tools management</h1>
+              <p className="text-sm sm:text-base text-[hsl(var(--muted-foreground))]">
                 Every tool listed in the marketplace. Disabled tools disappear from the dashboard instantly.
               </p>
             </div>
             <button
               onClick={openCreate}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-colors"
+              className="btn btn-primary self-start sm:self-auto shrink-0"
             >
               <Plus className="w-4 h-4" /> New tool
             </button>
@@ -291,17 +291,17 @@ export default function AdminToolsPage() {
 
           {/* Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-xl p-5">
+            <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-xl p-5">
               <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-2">In catalogue</p>
-              <p className="text-2xl font-bold text-white">{total}</p>
+              <p className="text-2xl font-bold text-[hsl(var(--foreground))]">{total}</p>
             </div>
-            <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-xl p-5">
+            <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-xl p-5">
               <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-2">Active</p>
-              <p className="text-2xl font-bold text-green-400">{activeCount}</p>
+              <p className="text-2xl font-bold text-green-700">{activeCount}</p>
             </div>
-            <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-xl p-5">
+            <div className="bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-xl p-5">
               <p className="text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-2">Disabled</p>
-              <p className="text-2xl font-bold text-amber-400">{Math.max(0, total - activeCount)}</p>
+              <p className="text-2xl font-bold text-amber-600">{Math.max(0, total - activeCount)}</p>
             </div>
           </div>
 
@@ -314,7 +314,7 @@ export default function AdminToolsPage() {
                 placeholder="Search by name, slug or description..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:border-purple-500/50 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-[hsl(var(--border))] rounded-xl text-sm text-[hsl(var(--foreground))] placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6] transition-colors"
               />
             </div>
 
@@ -325,8 +325,8 @@ export default function AdminToolsPage() {
                   onClick={() => setStatus(s)}
                   className={`px-3 py-2 rounded-lg text-xs font-medium capitalize transition-colors ${
                     status === s
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-[#1a1a24] text-[hsl(var(--muted-foreground))] border border-[#2a2a35] hover:text-white'
+                      ? 'bg-violet-100 text-violet-600 border border-violet-200'
+                      : 'bg-white text-[hsl(var(--muted-foreground))] border border-[hsl(var(--border))] hover:text-[hsl(var(--foreground))]'
                   }`}
                 >
                   {s}
@@ -335,15 +335,16 @@ export default function AdminToolsPage() {
               <select
                 value={category}
                 onChange={e => setCategory(e.target.value)}
-                className="px-3 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-xs text-white capitalize focus:outline-none focus:border-purple-500/50"
+                className="px-3 py-2 bg-white border border-[hsl(var(--border))] rounded-xl text-xs text-[hsl(var(--foreground))] capitalize focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6]"
               >
                 {categories.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
               <button
                 onClick={() => fetchTools('refresh')}
                 disabled={refreshing}
-                className="p-2 rounded-lg bg-[#1a1a24] border border-[#2a2a35] text-[hsl(var(--muted-foreground))] hover:text-white transition-colors disabled:opacity-50"
+                className="btn btn-secondary btn-icon"
                 title="Refresh"
+                aria-label="Refresh tools"
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
               </button>
@@ -351,41 +352,41 @@ export default function AdminToolsPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-[#1a1a24] border border-[#2a2a35] rounded-xl overflow-hidden">
+          <div className="bg-white border border-[hsl(var(--border))] rounded-xl overflow-hidden">
             {loading ? (
               <div className="p-5 space-y-3">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="h-14 bg-[#23232f] rounded-lg animate-pulse" />
+                  <div key={i} className="h-14 bg-[hsl(var(--muted))] rounded-lg animate-pulse" />
                 ))}
               </div>
             ) : tools.length === 0 ? (
               <div className="text-center py-16">
-                <Zap className="w-10 h-10 mx-auto text-[hsl(var(--muted-foreground))] mb-3 opacity-50" />
-                <p className="text-white font-medium mb-1">No tools match these filters</p>
+                <Wrench className="w-10 h-10 mx-auto text-[hsl(var(--muted-foreground))] mb-3 opacity-50" />
+                <p className="text-[hsl(var(--foreground))] font-medium mb-1">No tools match these filters</p>
                 <p className="text-sm text-[hsl(var(--muted-foreground))]">Adjust the search or create a new tool.</p>
               </div>
             ) : (
-              <div className="divide-y divide-[#2a2a35]">
+              <div className="divide-y divide-[hsl(var(--border))]">
                 {tools.map(tool => (
-                  <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 hover:bg-[#1f1f2b] transition-colors">
+                  <div key={tool.id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 hover:bg-[hsl(var(--muted))] transition-colors">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                        tool.isActive ? 'bg-purple-600/20 text-purple-400' : 'bg-[#23232f] text-[hsl(var(--muted-foreground))]'
+                        tool.isActive ? 'bg-violet-100 text-violet-600' : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'
                       }`}>
-                        <Zap className="w-5 h-5" />
+                        <Wrench className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold text-white truncate">{tool.name}</p>
+                          <p className="text-sm font-semibold text-[hsl(var(--foreground))] truncate">{tool.name}</p>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full border ${
                             tool.isActive
-                              ? 'bg-green-500/10 text-green-400 border-green-500/30'
-                              : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                              ? 'bg-green-50 text-green-700 border-green-200'
+                              : 'bg-amber-50 text-amber-600 border-amber-200'
                           }`}>
                             {tool.isActive ? 'Active' : 'Disabled'}
                           </span>
                           {tool.category && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#23232f] text-[hsl(var(--muted-foreground))] capitalize">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] capitalize">
                               {tool.category}
                             </span>
                           )}
@@ -397,9 +398,9 @@ export default function AdminToolsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:flex-shrink-0">
                       <span className="inline-flex items-center gap-1 text-xs text-[hsl(var(--muted-foreground))]">
-                        <Coins className="w-3.5 h-3.5 text-yellow-400" />
+                        <Coins className="w-3.5 h-3.5 text-yellow-600" />
                         {tool.creditCost}
                       </span>
                       <button
@@ -407,8 +408,8 @@ export default function AdminToolsPage() {
                         disabled={busyId === tool.id}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors disabled:opacity-50 ${
                           tool.isActive
-                            ? 'border-[#2a2a35] text-[hsl(var(--muted-foreground))] hover:text-white'
-                            : 'border-green-500/30 text-green-400 hover:bg-green-500/10'
+                            ? 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]'
+                            : 'border-green-200 text-green-700 hover:bg-green-50'
                         }`}
                       >
                         {busyId === tool.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Power className="w-3.5 h-3.5" />}
@@ -416,7 +417,7 @@ export default function AdminToolsPage() {
                       </button>
                       <button
                         onClick={() => openEdit(tool)}
-                        className="p-2 rounded-lg border border-[#2a2a35] text-[hsl(var(--muted-foreground))] hover:text-white transition-colors"
+                        className="p-2 rounded-lg border border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
                         title="Edit"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -427,8 +428,8 @@ export default function AdminToolsPage() {
                         disabled={busyId === tool.id}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-xs transition-colors disabled:opacity-50 ${
                           deletingId === tool.id
-                            ? 'border-red-500 bg-red-500/10 text-red-400'
-                            : 'border-[#2a2a35] text-[hsl(var(--muted-foreground))] hover:text-red-400 hover:border-red-500/40'
+                            ? 'border-red-300 bg-red-50 text-red-600'
+                            : 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))] hover:text-red-600 hover:border-red-300'
                         }`}
                         title={deletingId === tool.id ? 'Click again to confirm' : 'Delete'}
                       >
@@ -452,22 +453,22 @@ export default function AdminToolsPage() {
       {/* Create / edit modal */}
       {draft && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => !saving && setDraft(null)}>
-          <div className="w-full max-w-lg bg-[#14141d] border border-[#2a2a35] rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#2a2a35]">
-              <h2 className="text-lg font-semibold text-white">{draft.id ? 'Edit tool' : 'New tool'}</h2>
-              <button onClick={() => !saving && setDraft(null)} className="text-[hsl(var(--muted-foreground))] hover:text-white">
+          <div className="w-full max-w-lg bg-white border border-[hsl(var(--border))] rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[hsl(var(--border))]">
+              <h2 className="text-lg font-semibold text-[hsl(var(--foreground))]">{draft.id ? 'Edit tool' : 'New tool'}</h2>
+              <button onClick={() => !saving && setDraft(null)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="px-6 py-5 space-y-4 max-h-[65vh] overflow-y-auto">
+            <div className="px-4 sm:px-6 py-5 space-y-4 max-h-[65vh] overflow-y-auto">
               <div>
                 <label className="block text-xs font-medium text-[hsl(var(--muted-foreground))] mb-1.5">Name</label>
                 <input
                   value={draft.name}
                   onChange={e => setDraft({ ...draft, name: e.target.value, slug: draft.id ? draft.slug : slugify(e.target.value) })}
                   placeholder="AI Content Writer"
-                  className="w-full px-3 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:border-purple-500/60"
+                  className="w-full px-3 py-2.5 bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-lg text-sm text-[hsl(var(--foreground))] placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6]"
                 />
               </div>
 
@@ -478,7 +479,7 @@ export default function AdminToolsPage() {
                     value={draft.slug}
                     onChange={e => setDraft({ ...draft, slug: slugify(e.target.value) })}
                     placeholder="ai-content-writer"
-                    className="w-full px-3 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white font-mono placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:border-purple-500/60"
+                    className="w-full px-3 py-2.5 bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-lg text-sm text-[hsl(var(--foreground))] font-mono placeholder-[hsl(var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6]"
                   />
                 </div>
                 <div>
@@ -486,7 +487,7 @@ export default function AdminToolsPage() {
                   <select
                     value={draft.category}
                     onChange={e => setDraft({ ...draft, category: e.target.value })}
-                    className="w-full px-3 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white capitalize focus:outline-none focus:border-purple-500/60"
+                    className="w-full px-3 py-2.5 bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-lg text-sm text-[hsl(var(--foreground))] capitalize focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6]"
                   >
                     {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
@@ -500,7 +501,7 @@ export default function AdminToolsPage() {
                   onChange={e => setDraft({ ...draft, description: e.target.value })}
                   rows={3}
                   placeholder="What this tool does for the customer"
-                  className="w-full px-3 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white placeholder-[hsl(var(--muted-foreground))] resize-none focus:outline-none focus:border-purple-500/60"
+                  className="w-full px-3 py-2.5 bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-lg text-sm text-[hsl(var(--foreground))] placeholder-[hsl(var(--muted-foreground))] resize-none focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6]"
                 />
               </div>
 
@@ -512,16 +513,16 @@ export default function AdminToolsPage() {
                     min={0}
                     value={draft.creditCost}
                     onChange={e => setDraft({ ...draft, creditCost: e.target.value })}
-                    className="w-full px-3 py-2.5 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white focus:outline-none focus:border-purple-500/60"
+                    className="w-full px-3 py-2.5 bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] rounded-lg text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[#5b21b6]/40 focus:border-[#5b21b6]"
                   />
                 </div>
                 <div className="flex items-end">
-                  <label className="flex items-center gap-2 text-sm text-white cursor-pointer select-none">
+                  <label className="flex items-center gap-2 text-sm text-[hsl(var(--foreground))] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={draft.isActive}
                       onChange={e => setDraft({ ...draft, isActive: e.target.checked })}
-                      className="w-4 h-4 rounded border-[#2a2a35] bg-[#1a1a24] accent-purple-600"
+                      className="w-4 h-4 rounded border-[hsl(var(--border))] bg-[hsl(var(--secondary))] accent-violet-600"
                     />
                     Visible in marketplace
                   </label>
@@ -529,25 +530,25 @@ export default function AdminToolsPage() {
               </div>
 
               {formError && (
-                <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+                <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 border border-red-300 text-red-600 text-xs">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   {formError}
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-[#2a2a35]">
+            <div className="flex flex-wrap items-center justify-end gap-2 px-4 sm:px-6 py-4 border-t border-[hsl(var(--border))]">
               <button
                 onClick={() => setDraft(null)}
                 disabled={saving}
-                className="px-4 py-2.5 rounded-lg text-sm text-[hsl(var(--muted-foreground))] hover:text-white transition-colors disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
               <button
                 onClick={saveDraft}
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 {draft.id ? 'Save changes' : 'Create tool'}

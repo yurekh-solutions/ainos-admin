@@ -71,20 +71,20 @@ function date(iso: string | null): string {
 function StatusPill({ status }: { status: string }) {
   const tone =
     status === 'active'
-      ? 'bg-emerald-900/30 text-emerald-400'
+      ? 'bg-emerald-50 text-emerald-700'
       : status === 'pending'
-        ? 'bg-amber-900/30 text-amber-400'
+        ? 'bg-amber-50 text-amber-600'
         : status === 'cancelled' || status === 'expired'
-          ? 'bg-[#241a1a] text-red-400/80'
-          : 'bg-[#1e1e28] text-[hsl(var(--muted-foreground))]';
+          ? 'bg-[#fef2f2] text-red-600'
+          : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]';
   return <span className={`text-xs px-2 py-0.5 rounded-full ${tone}`}>{status}</span>;
 }
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
-      <p className="text-xs text-[#4a4a5a] uppercase tracking-wider mb-1">{label}</p>
-      <div className="text-xl font-semibold text-white">{value}</div>
+    <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
+      <p className="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wider mb-1">{label}</p>
+      <div className="text-xl font-semibold text-[hsl(var(--foreground))]">{value}</div>
     </div>
   );
 }
@@ -145,10 +145,11 @@ export default function SuiteDetailPage() {
   const advancedPages = suite?.pages.filter(p => p.tier === 'advanced') ?? [];
 
   const renderPages = (rows: PageRow[]) => (
-    <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl overflow-hidden">
-      <table className="w-full text-sm">
+    <div className="bg-white border border-[hsl(var(--border))] rounded-xl overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[720px]">
         <thead>
-          <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+          <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
             <th className="py-3 px-4 font-semibold">Page</th>
             <th className="py-3 px-4 font-semibold">Route</th>
             <th className="py-3 px-4 font-semibold text-right">Sold</th>
@@ -158,33 +159,34 @@ export default function SuiteDetailPage() {
         </thead>
         <tbody>
           {rows.map(row => (
-            <tr key={row.href} className="border-b border-[#1e1e28] last:border-0 hover:bg-[#16161f]">
-              <td className="py-3 px-4 text-white">{row.label}</td>
-              <td className="py-3 px-4 font-mono text-xs text-purple-400">{row.href}</td>
-              <td className="py-3 px-4 text-right text-white">{row.active}</td>
+            <tr key={row.href} className="border-b border-[hsl(var(--muted))] last:border-0 hover:bg-[hsl(var(--secondary))]">
+              <td className="py-3 px-4 text-[hsl(var(--foreground))]">{row.label}</td>
+              <td className="py-3 px-4 font-mono text-xs text-violet-600">{row.href}</td>
+              <td className="py-3 px-4 text-right text-[hsl(var(--foreground))]">{row.active}</td>
               <td className="py-3 px-4 text-right text-[hsl(var(--muted-foreground))]">
                 {row.pending || '-'}
               </td>
               <td className="py-3 px-4 text-right whitespace-nowrap">
                 {row.mrr.INR || row.mrr.USD ? (
-                  <span className="text-white">
+                  <span className="text-[hsl(var(--foreground))]">
                     {row.mrr.INR > 0 && money(row.mrr.INR, 'INR')}
                     {row.mrr.INR > 0 && row.mrr.USD > 0 && ' + '}
                     {row.mrr.USD > 0 && money(row.mrr.USD, 'USD')}
                   </span>
                 ) : (
-                  <span className="text-[#4a4a5a]">-</span>
+                  <span className="text-[hsl(var(--muted-foreground))]">-</span>
                 )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar
         user={user}
         pendingCount={0}
@@ -198,23 +200,23 @@ export default function SuiteDetailPage() {
           subtitle="Suites"
           onMenuToggle={() => setSidebarOpen(true)}
         />
-        <main className="p-6 max-w-[1700px]">
+        <main className="p-4 sm:p-6 max-w-[1700px]">
           <Link
             href="/dashboard/suites"
-            className="inline-flex items-center gap-2 text-sm text-[hsl(var(--muted-foreground))] hover:text-white mb-6"
+            className="inline-flex items-center gap-2 text-sm text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] mb-6"
           >
             <ArrowLeft className="w-4 h-4" />
             All suites
           </Link>
 
           {error && (
-            <div className="bg-[#12121a] border border-red-900/40 rounded-xl p-4 mb-4">
-              <p className="text-sm text-red-400">{error}</p>
+            <div className="bg-white border border-red-200 rounded-xl p-4 mb-4">
+              <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
           {loading && !suite && (
-            <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
+            <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
               Loading...
             </div>
           )}
@@ -222,18 +224,18 @@ export default function SuiteDetailPage() {
           {suite && (
             <>
               <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#1a1a24] border border-[#2a2a35] flex items-center justify-center shrink-0">
-                    <SuiteIcon suiteKey={suite.key} className="w-6 h-6 text-purple-400" />
+                <div className="flex items-start gap-4 min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] flex items-center justify-center shrink-0">
+                    <SuiteIcon suiteKey={suite.key} className="w-6 h-6 text-violet-600" />
                   </div>
-                  <div>
-                    <h1 className="text-3xl font-bold text-white mb-1">{suite.title}</h1>
+                  <div className="min-w-0">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-1 break-words">{suite.title}</h1>
                     <p className="text-sm text-[hsl(var(--muted-foreground))]">{suite.tagline}</p>
                   </div>
                 </div>
                 <button
                   onClick={load}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white hover:bg-[#2a2a35]"
+                  className="btn btn-secondary"
                 >
                   <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -253,16 +255,16 @@ export default function SuiteDetailPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
-                <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
-                  <p className="text-xs text-[#4a4a5a] uppercase tracking-wider mb-1">
+                <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
+                  <p className="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wider mb-1">
                     Monthly from active plans
                   </p>
-                  <p className="text-xl font-semibold text-white">
+                  <p className="text-xl font-semibold text-[hsl(var(--foreground))]">
                     {suite.mrr.INR > 0 && money(suite.mrr.INR, 'INR')}
                     {suite.mrr.INR > 0 && suite.mrr.USD > 0 && '  +  '}
                     {suite.mrr.USD > 0 && money(suite.mrr.USD, 'USD')}
                     {!suite.mrr.INR && !suite.mrr.USD && (
-                      <span className="text-sm font-normal text-[#4a4a5a]">Nothing billed</span>
+                      <span className="text-sm font-normal text-[hsl(var(--muted-foreground))]">Nothing billed</span>
                     )}
                   </p>
                   <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1">
@@ -270,11 +272,11 @@ export default function SuiteDetailPage() {
                     this system.
                   </p>
                 </div>
-                <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-4">
-                  <p className="text-xs text-[#4a4a5a] uppercase tracking-wider mb-1">
+                <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-4">
+                  <p className="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wider mb-1">
                     Catalogue list price
                   </p>
-                  <p className="text-xl font-semibold text-white">
+                  <p className="text-xl font-semibold text-[hsl(var(--foreground))]">
                     {money(suite.priceInr, 'INR')} / {money(suite.priceUsd, 'USD')} per seat, monthly
                   </p>
                   <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1">
@@ -283,12 +285,12 @@ export default function SuiteDetailPage() {
                 </div>
               </div>
 
-              <h2 className="text-lg font-semibold text-white mb-3">Companies on this suite</h2>
-              <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl overflow-hidden mb-8">
+              <h2 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-3">Companies on this suite</h2>
+              <div className="bg-white border border-[hsl(var(--border))] rounded-xl overflow-hidden mb-8">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm min-w-[860px]">
                     <thead>
-                      <tr className="border-b border-[#2a2a35] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                      <tr className="border-b border-[hsl(var(--border))] text-left text-xs uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
                         <th className="py-3 px-4 font-semibold">Company</th>
                         <th className="py-3 px-4 font-semibold">Status</th>
                         <th className="py-3 px-4 font-semibold text-right">Seats</th>
@@ -309,12 +311,12 @@ export default function SuiteDetailPage() {
                       {suite.holders.map(h => (
                         <tr
                           key={`${h.companyId}-${h.status}`}
-                          className="border-b border-[#1e1e28] last:border-0 hover:bg-[#16161f]"
+                          className="border-b border-[hsl(var(--muted))] last:border-0 hover:bg-[hsl(var(--secondary))]"
                         >
                           <td className="py-3 px-4">
                             <Link
                               href={`/dashboard/companies/${h.companyId}`}
-                              className="text-white hover:text-purple-400"
+                              className="text-[hsl(var(--foreground))] hover:text-violet-600"
                             >
                               {h.companyName}
                             </Link>
@@ -325,7 +327,7 @@ export default function SuiteDetailPage() {
                           <td className="py-3 px-4 text-right text-[hsl(var(--muted-foreground))]">
                             {h.seats}
                           </td>
-                          <td className="py-3 px-4 text-right text-white whitespace-nowrap">
+                          <td className="py-3 px-4 text-right text-[hsl(var(--foreground))] whitespace-nowrap">
                             {money(h.chargedMinor, h.currency === 'USD' ? 'USD' : 'INR')}
                           </td>
                           <td className="py-3 px-4 text-right text-[hsl(var(--muted-foreground))] whitespace-nowrap">
@@ -346,7 +348,7 @@ export default function SuiteDetailPage() {
                 </div>
               </div>
 
-              <h2 className="text-lg font-semibold text-white mb-3">
+              <h2 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-3">
                 Pages inside {suite.shortTitle}
               </h2>
               <p className="text-xs text-[hsl(var(--muted-foreground))] mb-3">

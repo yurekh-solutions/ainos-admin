@@ -58,10 +58,10 @@ function money(minor: number, currency: 'INR' | 'USD'): string {
  */
 function MrrPair({ mrr }: { mrr: Money }) {
   if (!mrr.INR && !mrr.USD) {
-    return <span className="text-xs text-[#4a4a5a]">Nothing billed</span>;
+    return <span className="text-xs text-[hsl(var(--muted-foreground))]">Nothing billed</span>;
   }
   return (
-    <span className="flex items-center gap-2 text-sm text-white whitespace-nowrap">
+    <span className="flex items-center gap-2 text-sm text-[hsl(var(--foreground))] whitespace-nowrap">
       {mrr.INR > 0 && <span>{money(mrr.INR, 'INR')}</span>}
       {mrr.USD > 0 && <span>{money(mrr.USD, 'USD')}</span>}
     </span>
@@ -115,7 +115,7 @@ export default function SuitesPage() {
     (data?.unattributed.workspaceKeys.length ?? 0) + (data?.unattributed.toolHrefs.length ?? 0);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f]">
+    <div className="min-h-screen bg-[hsl(var(--background))]">
       <Sidebar
         user={user}
         pendingCount={0}
@@ -129,13 +129,13 @@ export default function SuitesPage() {
           subtitle="Platform"
           onMenuToggle={() => setSidebarOpen(true)}
         />
-        <main className="p-6 max-w-[1700px]">
+        <main className="p-4 sm:p-6 max-w-[1700px]">
           <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-violet-600 uppercase tracking-wider mb-2">
                 Suite, then the pages inside it
               </p>
-              <h1 className="text-3xl font-bold text-white mb-2">Suites</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[hsl(var(--foreground))] mb-2">Suites</h1>
               <p className="text-sm text-[hsl(var(--muted-foreground))] max-w-2xl">
                 The same twelve workspaces your customers see, with who bought each one, how many
                 seats, and what it earns. Open a suite to see the pages inside it.
@@ -143,7 +143,7 @@ export default function SuitesPage() {
             </div>
             <button
               onClick={load}
-              className="flex items-center gap-2 px-4 py-2 bg-[#1a1a24] border border-[#2a2a35] rounded-lg text-sm text-white hover:bg-[#2a2a35]"
+              className="btn btn-secondary"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -159,8 +159,8 @@ export default function SuitesPage() {
           )}
 
           {strays > 0 && (
-            <div className="bg-[#12121a] border border-amber-900/40 rounded-xl p-4 mb-4">
-              <p className="text-sm text-amber-400 flex items-center gap-2 mb-1">
+            <div className="bg-white border border-amber-200 rounded-xl p-4 mb-4">
+              <p className="text-sm text-amber-600 flex items-center gap-2 mb-1">
                 <AlertTriangle className="w-4 h-4" />
                 {strays} value{strays === 1 ? '' : 's'} in the database match no known suite
               </p>
@@ -177,13 +177,13 @@ export default function SuitesPage() {
           )}
 
           {error && (
-            <div className="bg-[#12121a] border border-red-900/40 rounded-xl p-4 mb-4">
-              <p className="text-sm text-red-400">{error}</p>
+            <div className="bg-white border border-red-200 rounded-xl p-4 mb-4">
+              <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
           {loading && !data && (
-            <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
+            <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
               Loading...
             </div>
           )}
@@ -193,14 +193,14 @@ export default function SuitesPage() {
               <Link
                 key={suite.key}
                 href={`/dashboard/suites/${suite.key}`}
-                className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-5 hover:border-purple-600/50 transition-colors group"
+                className="bg-white border border-[hsl(var(--border))] rounded-xl p-5 hover:border-violet-200 transition-colors group"
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-[#1a1a24] border border-[#2a2a35] flex items-center justify-center shrink-0">
-                    <SuiteIcon suiteKey={suite.key} className="w-5 h-5 text-purple-400" />
+                  <div className="w-10 h-10 rounded-lg bg-[hsl(var(--secondary))] border border-[hsl(var(--border))] flex items-center justify-center shrink-0">
+                    <SuiteIcon suiteKey={suite.key} className="w-5 h-5 text-violet-600" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-base font-semibold text-white truncate">{suite.title}</h2>
+                    <h2 className="text-base font-semibold text-[hsl(var(--foreground))] truncate">{suite.title}</h2>
                     <p className="text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
                       {suite.tagline}
                     </p>
@@ -209,46 +209,46 @@ export default function SuitesPage() {
 
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   <div>
-                    <p className="text-xs text-[#4a4a5a] uppercase tracking-wider">Companies</p>
-                    <p className="text-lg font-semibold text-white">{suite.companies}</p>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wider">Companies</p>
+                    <p className="text-lg font-semibold text-[hsl(var(--foreground))]">{suite.companies}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#4a4a5a] uppercase tracking-wider">Active</p>
-                    <p className="text-lg font-semibold text-white">{suite.active}</p>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wider">Active</p>
+                    <p className="text-lg font-semibold text-[hsl(var(--foreground))]">{suite.active}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#4a4a5a] uppercase tracking-wider">Seats</p>
-                    <p className="text-lg font-semibold text-white">{suite.seats}</p>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wider">Seats</p>
+                    <p className="text-lg font-semibold text-[hsl(var(--foreground))]">{suite.seats}</p>
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between gap-3 pt-3 border-t border-[#1e1e28]">
-                  <div>
-                    <p className="text-xs text-[#4a4a5a] mb-0.5">Monthly, from paid plans</p>
+                <div className="flex flex-wrap items-end justify-between gap-3 pt-3 border-t border-[hsl(var(--muted))]">
+                  <div className="min-w-0">
+                    <p className="text-xs text-[hsl(var(--muted-foreground))] mb-0.5">Monthly, from paid plans</p>
                     <MrrPair mrr={suite.mrr} />
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-xs text-[#4a4a5a]">List price</p>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))]">List price</p>
                     <p className="text-sm text-[hsl(var(--muted-foreground))]">
                       {money(suite.priceInr, 'INR')}/seat
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-[#1e1e28]">
+                <div className="flex items-start justify-between gap-2 mt-4 pt-3 border-t border-[hsl(var(--muted))]">
                   <p className="text-xs text-[hsl(var(--muted-foreground))]">
                     {suite.pageCount} pages
                     {suite.pending > 0 && ` · ${suite.pending} awaiting payment`}
                     {suite.renewalsSoon > 0 && ` · ${suite.renewalsSoon} renew this week`}
                   </p>
-                  <ArrowRight className="w-4 h-4 text-[#4a4a5a] group-hover:text-purple-400 transition-colors" />
+                  <ArrowRight className="w-4 h-4 text-[hsl(var(--muted-foreground))] group-hover:text-violet-600 transition-colors" />
                 </div>
               </Link>
             ))}
           </div>
 
           {!loading && suites.length === 0 && (
-            <div className="bg-[#12121a] border border-[#2a2a35] rounded-xl p-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
+            <div className="bg-white border border-[hsl(var(--border))] rounded-xl p-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
               No suites returned.
             </div>
           )}
