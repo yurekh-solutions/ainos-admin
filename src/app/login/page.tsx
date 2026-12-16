@@ -5,14 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 
-// Local builds (.env.local) start with the operator credentials already in the
-// fields, so signing in is one click. The flag is absent from the deployed
-// environment, so the public console never prefills or reveals a password.
-const DEV_MODE = process.env.NEXT_PUBLIC_DEV_CREDENTIALS === 'true';
-
 export default function LoginPage() {
-  const [email, setEmail] = useState(DEV_MODE ? (process.env.NEXT_PUBLIC_DEV_EMAIL ?? '') : '');
-  const [password, setPassword] = useState(DEV_MODE ? (process.env.NEXT_PUBLIC_DEV_PASSWORD ?? '') : '');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -107,27 +102,6 @@ export default function LoginPage() {
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
-
-          {/* Dev credentials. The operator password is live, so nothing here is
-              hardcoded: the block renders only when NEXT_PUBLIC_DEV_CREDENTIALS
-              is set to "true" at build time. That flag lives in .env.local, which
-              is git-ignored and absent from the deployed environment, so the
-              console never ships its own login details. */}
-          {process.env.NEXT_PUBLIC_DEV_CREDENTIALS === 'true' && (
-            <div className="mt-6 p-4 bg-violet-100 border border-violet-200 rounded-lg">
-              <p className="text-xs font-semibold text-violet-600 mb-2">Dev Credentials</p>
-              <div className="space-y-1 text-xs text-[hsl(var(--muted-foreground))]">
-                <p>
-                  <span className="text-violet-600">Email:</span>{' '}
-                  {process.env.NEXT_PUBLIC_DEV_EMAIL}
-                </p>
-                <p>
-                  <span className="text-violet-600">Password:</span>{' '}
-                  {process.env.NEXT_PUBLIC_DEV_PASSWORD}
-                </p>
-              </div>
-            </div>
-          )}
 
           <div className="mt-4 pt-4 border-t border-[hsl(var(--border))]">
             <p className="text-xs text-[hsl(var(--muted-foreground))] text-center">
