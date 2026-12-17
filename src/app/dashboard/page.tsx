@@ -44,6 +44,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [companies, setCompanies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -55,6 +56,7 @@ export default function DashboardPage() {
   // session check first added a full round trip before either data request
   // even started, so the overview sat on its spinner for no reason.
   const loadDashboard = async () => {
+    setLoadError(null);
     try {
       const [sessionRes, statsRes, companiesRes] = await Promise.all([
         fetch('/api/session'),
@@ -69,17 +71,34 @@ export default function DashboardPage() {
       }
       setUser(session.user);
 
-      if (statsRes.ok) {
-        setStats(await statsRes.json());
+      let stats: DashboardStats | null = statsRes.ok ? await statsRes.json() : null;
+      let companiesData: { companies?: any[] } | null = companiesRes.ok
+        ? await companiesRes.json()
+        : null;
+
+      // A cold serverless start can hit a busy database slot and fail once.
+      // Retry just the failed reads before showing an error banner.
+      if (!stats || !companiesData) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const [statsRetry, companiesRetry] = await Promise.all([
+          stats ? Promise.resolve(null) : fetch('/api/admin/stats'),
+          companiesData ? Promise.resolve(null) : fetch('/api/admin/companies?limit=10'),
+        ]);
+        if (!stats && statsRetry?.ok) stats = await statsRetry.json();
+        if (!companiesData && companiesRetry?.ok) companiesData = await companiesRetry.json();
       }
 
-      if (companiesRes.ok) {
-        const companiesData = await companiesRes.json();
-        setCompanies(companiesData.companies || []);
+      if (stats) setStats(stats);
+      if (companiesData) setCompanies(companiesData.companies || []);
+
+      // A failed read used to leave the widgets empty, which looked like there
+      // was no data instead of a server error. Surface it so a refresh retries.
+      if (!stats || !companiesData) {
+        setLoadError('Some dashboard data failed to load.');
       }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
-      router.push('/login');
+      setLoadError('Could not reach the server. Check your connection and retry.');
     } finally {
       setLoading(false);
     }
@@ -163,6 +182,21 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {loadError && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span>{loadError}</span>
+              <button
+                onClick={() => {
+                  setLoading(true);
+                  loadDashboard();
+                }}
+                className="btn btn-secondary"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
           {/* Business Overview Section */}
           <div className="mb-8">

@@ -2,6 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 
+// All scalar counts in one round trip. Aiven sits far from the serverless
+// region, and a dozen separate count queries chained together made the
+// dashboard take 10+ seconds to appear.
+type AggregateRow = {
+  totalCompanies: number;
+  pendingApprovals: number;
+  approvedCompanies: number;
+  rejectedCompanies: number;
+  totalUsers: number;
+  totalDocuments: number;
+  prevMonthCompanies: number;
+  prevMonthPending: number;
+  prevMonthApproved: number;
+  prevMonthUsers: number;
+  thisMonthCompanies: number;
+  thisMonthPending: number;
+  thisMonthApproved: number;
+  thisMonthUsers: number;
+};
+
 export async function GET(req: NextRequest) {
   try {
     // Platform-wide counts, company names and user emails. Without this gate
@@ -15,129 +35,42 @@ export async function GET(req: NextRequest) {
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    // Current stats
-    const [
+    // Current, previous-month and this-month stats in a single statement.
+    const [agg] = await prisma.$queryRaw<AggregateRow[]>`
+      SELECT
+        (SELECT count(*) FROM companies)::int AS "totalCompanies",
+        (SELECT count(*) FROM companies WHERE onboarding_status IN ('pending','docs_submitted','under_review'))::int AS "pendingApprovals",
+        (SELECT count(*) FROM companies WHERE onboarding_status = 'approved')::int AS "approvedCompanies",
+        (SELECT count(*) FROM companies WHERE onboarding_status = 'rejected')::int AS "rejectedCompanies",
+        (SELECT count(*) FROM users)::int AS "totalUsers",
+        (SELECT count(*) FROM documents)::int AS "totalDocuments",
+        (SELECT count(*) FROM companies WHERE created_at BETWEEN ${lastMonthStart} AND ${lastMonthEnd})::int AS "prevMonthCompanies",
+        (SELECT count(*) FROM companies WHERE onboarding_status IN ('pending','docs_submitted','under_review') AND created_at BETWEEN ${lastMonthStart} AND ${lastMonthEnd})::int AS "prevMonthPending",
+        (SELECT count(*) FROM companies WHERE onboarding_status = 'approved' AND created_at BETWEEN ${lastMonthStart} AND ${lastMonthEnd})::int AS "prevMonthApproved",
+        (SELECT count(*) FROM users WHERE created_at BETWEEN ${lastMonthStart} AND ${lastMonthEnd})::int AS "prevMonthUsers",
+        (SELECT count(*) FROM companies WHERE created_at >= ${thisMonthStart})::int AS "thisMonthCompanies",
+        (SELECT count(*) FROM companies WHERE onboarding_status IN ('pending','docs_submitted','under_review') AND created_at >= ${thisMonthStart})::int AS "thisMonthPending",
+        (SELECT count(*) FROM companies WHERE onboarding_status = 'approved' AND created_at >= ${thisMonthStart})::int AS "thisMonthApproved",
+        (SELECT count(*) FROM users WHERE created_at >= ${thisMonthStart})::int AS "thisMonthUsers"
+    `;
+
+    const {
       totalCompanies,
       pendingApprovals,
       approvedCompanies,
       rejectedCompanies,
       totalUsers,
       totalDocuments,
-    ] = await Promise.all([
-      prisma.company.count(),
-      prisma.company.count({
-        where: {
-          onboardingStatus: { in: ['pending', 'docs_submitted', 'under_review'] },
-        },
-      }),
-      prisma.company.count({
-        where: { onboardingStatus: 'approved' },
-      }),
-      prisma.company.count({
-        where: { onboardingStatus: 'rejected' },
-      }),
-      prisma.user.count(),
-      prisma.document.count(),
-    ]);
-
-    // Previous month stats for percentage changes
-    const [
       prevMonthCompanies,
       prevMonthPending,
       prevMonthApproved,
       prevMonthUsers,
-    ] = await Promise.all([
-      prisma.company.count({
-        where: { createdAt: { gte: lastMonthStart, lte: lastMonthEnd } },
-      }),
-      prisma.company.count({
-        where: {
-          onboardingStatus: { in: ['pending', 'docs_submitted', 'under_review'] },
-          createdAt: { gte: lastMonthStart, lte: lastMonthEnd },
-        },
-      }),
-      prisma.company.count({
-        where: {
-          onboardingStatus: 'approved',
-          createdAt: { gte: lastMonthStart, lte: lastMonthEnd },
-        },
-      }),
-      prisma.user.count({
-        where: { createdAt: { gte: lastMonthStart, lte: lastMonthEnd } },
-      }),
-    ]);
-
-    // This month stats
-    const [
       thisMonthCompanies,
       thisMonthPending,
       thisMonthApproved,
       thisMonthUsers,
-    ] = await Promise.all([
-      prisma.company.count({
-        where: { createdAt: { gte: thisMonthStart } },
-      }),
-      prisma.company.count({
-        where: {
-          onboardingStatus: { in: ['pending', 'docs_submitted', 'under_review'] },
-          createdAt: { gte: thisMonthStart },
-        },
-      }),
-      prisma.company.count({
-        where: {
-          onboardingStatus: 'approved',
-          createdAt: { gte: thisMonthStart },
-        },
-      }),
-      prisma.user.count({
-        where: { createdAt: { gte: thisMonthStart } },
-      }),
-    ]);
+    } = agg;
 
-    // Time-series: fetch all companies in last 30 days and aggregate by day
-    const recentCompanies = await prisma.company.findMany({
-      where: { createdAt: { gte: thirtyDaysAgo } },
-      select: { createdAt: true },
-    });
-
-    const dailyData: Record<string, number> = {};
-    for (let i = 29; i >= 0; i--) {
-      const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      const dateStr = date.toISOString().split('T')[0];
-      dailyData[dateStr] = 0;
-    }
-    recentCompanies.forEach((c) => {
-      const dateStr = c.createdAt.toISOString().split('T')[0];
-      if (dailyData[dateStr] !== undefined) {
-        dailyData[dateStr]++;
-      }
-    });
-    const chartData = Object.values(dailyData);
-
-    // Last month daily data
-    const lastMonthCompanies = await prisma.company.findMany({
-      where: { createdAt: { gte: lastMonthStart, lte: lastMonthEnd } },
-      select: { createdAt: true },
-    });
-
-    const lastMonthDailyData: Record<string, number> = {};
-    const daysInLastMonth = lastMonthEnd.getDate();
-    for (let i = 1; i <= daysInLastMonth; i++) {
-      const date = new Date(lastMonthStart.getFullYear(), lastMonthStart.getMonth(), i);
-      const dateStr = date.toISOString().split('T')[0];
-      lastMonthDailyData[dateStr] = 0;
-    }
-    lastMonthCompanies.forEach((c) => {
-      const dateStr = c.createdAt.toISOString().split('T')[0];
-      if (lastMonthDailyData[dateStr] !== undefined) {
-        lastMonthDailyData[dateStr]++;
-      }
-    });
-    const lastMonthChartData = Object.values(lastMonthDailyData);
-
-    // Real per-metric daily series. The overview cards used to redraw the company
-    // series multiplied by made-up factors, which plotted trends that were never
-    // measured. Each series below is counted from its own timestamp column.
     const seriesFor = (dates: (Date | null)[]) => {
       const byDay: Record<string, number> = {};
       for (let i = 29; i >= 0; i--) {
@@ -152,7 +85,16 @@ export async function GET(req: NextRequest) {
       return Object.values(byDay);
     };
 
-    const [seriesUsers, seriesApproved] = await Promise.all([
+    // Timestamp series: companies created since the earlier of the two
+    // windows, users created in the last 30 days, and companies reviewed in
+    // the last 30 days. Each series is counted from its own column rather
+    // than extrapolated from the company series.
+    const earliestWindow = thirtyDaysAgo < lastMonthStart ? thirtyDaysAgo : lastMonthStart;
+    const [companyDates, userDates, seriesApproved] = await prisma.$transaction([
+      prisma.company.findMany({
+        where: { createdAt: { gte: earliestWindow } },
+        select: { createdAt: true },
+      }),
       prisma.user.findMany({
         where: { createdAt: { gte: thirtyDaysAgo } },
         select: { createdAt: true },
@@ -162,11 +104,35 @@ export async function GET(req: NextRequest) {
         select: { onboardingReviewedAt: true },
       }),
     ]);
-    const userSeries = seriesFor(seriesUsers.map((u) => u.createdAt));
+
+    // Last 30 days by day
+    const recentCompanyDates = companyDates
+      .map((c) => c.createdAt)
+      .filter((d) => d >= thirtyDaysAgo);
+    const chartData = seriesFor(recentCompanyDates);
+
+    // Last month by day
+    const lastMonthDailyData: Record<string, number> = {};
+    const daysInLastMonth = lastMonthEnd.getDate();
+    for (let i = 1; i <= daysInLastMonth; i++) {
+      const date = new Date(lastMonthStart.getFullYear(), lastMonthStart.getMonth(), i);
+      const dateStr = date.toISOString().split('T')[0];
+      lastMonthDailyData[dateStr] = 0;
+    }
+    for (const c of companyDates) {
+      if (c.createdAt < lastMonthStart || c.createdAt > lastMonthEnd) continue;
+      const dateStr = c.createdAt.toISOString().split('T')[0];
+      if (lastMonthDailyData[dateStr] !== undefined) {
+        lastMonthDailyData[dateStr]++;
+      }
+    }
+    const lastMonthChartData = Object.values(lastMonthDailyData);
+
+    const userSeries = seriesFor(userDates.map((u) => u.createdAt));
     const approvedSeries = seriesFor(seriesApproved.map((c) => c.onboardingReviewedAt));
 
     // Recent activity
-    const [recentComps, recentUsers, recentDocs] = await Promise.all([
+    const [recentComps, recentUsers, recentDocs] = await prisma.$transaction([
       prisma.company.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
